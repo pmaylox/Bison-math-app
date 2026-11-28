@@ -1,15 +1,834 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BisonCalc</title><style>*{box-sizing:border-box}body{margin:0;background:#f5eee7;color:#30231e;font:16px system-ui}header{background:#9e3b1b;color:white;padding:24px}h1{margin:0}main{max-width:680px;margin:auto;padding:20px}section{background:white;border-radius:16px;padding:20px;margin-bottom:16px}label{display:block;margin:14px 0 5px;font-weight:600}select,input,button{width:100%;padding:13px;font:inherit;border:1px solid #bca99d;border-radius:8px;background:white}button{background:#9e3b1b;color:white;margin-top:15px;border:0}output{display:block;font-size:25px;font-weight:bold;overflow-wrap:anywhere}small{color:#67554b}header small{color:#f2c9a8}</style><header><h1>{Σ} BisonCalc</h1>Power behind every equation.<br><small>Red Dirt Code • Alpha 0.1.0</small></header><main><section><label for="topic">Topic</label><select id="topic"></select><label for="eq">Equation</label><select id="eq"></select><h3 id="formula"></h3><form id="form"><div id="fields"></div><button>Calculate</button></form><button id="reset" style="background:#67554b">Reset</button></section><section><small>RESULT</small><output id="result" aria-live="polite">Enter values to calculate.</output><p id="note"></p></section><small>Homegrown apps from Oklahoma. • Calculations run offline.</small></main><script>
-const positive=(...a)=>a.every(x=>x>0), check=(ok,msg)=>{if(!ok)throw Error(msg)}, length=x=>`${x.toPrecision(7)} m | ${(x*100).toPrecision(7)} cm | ${(x/0.0254).toPrecision(7)} in`;
-const wave=(f,n)=>{check(f>0,'Frequency must be positive.');return length(299.792458/f/n)};
-const db=(a,b)=>{check(positive(a,b),'Powers must be positive.');return 10*Math.log10(a/b)};
-const data={
-'Radio & RF':[
-['Full wavelength','λ = 299.792458 / f',['Frequency (MHz)'],f=>wave(f,1),'Free-space wavelength.'],['Quarter wavelength','L = 299.792458 / (4f)',['Frequency (MHz)'],f=>wave(f,4),'Theoretical length; tune physical antenna.'],['Half wavelength','L = 299.792458 / (2f)',['Frequency (MHz)'],f=>wave(f,2),'Theoretical length; tune physical antenna.'],['Repeater offset','Offset = TX − RX',['Transmit (MHz)','Receive (MHz)'],(a,b)=>a-b,'Signed offset in MHz.'],['SWR','SWR = (1 + √(Pr/Pf)) / (1 − √(Pr/Pf))',['Forward power (W)','Reflected power (W)'],(f,r)=>{check(f>0&&r>=0&&r<f,'Require 0 ≤ reflected < forward.');let x=Math.sqrt(r/f);return (1+x)/(1-x)},'Power-based SWR.'],['Coax loss','Pout = Pin × 10^(−loss/10)',['Input power (W)','Total loss (dB)'],(p,l)=>{check(p>=0&&l>=0,'Use nonnegative values.');return p*10**(-l/10)},'Result in watts.'],['Power ratio in dB','dB = 10 log₁₀(P2/P1)',['Power 2 (W)','Power 1 (W)'],db,'Result in dB.'],['dBd to dBi','dBi = dBd + 2.15',['Gain (dBd)'],x=>x+2.15,'Result in dBi.'],['EIRP','EIRP = P × 10^((G − L)/10)',['Transmitter power (W)','Gain (dBi)','Loss (dB)'],(p,g,l)=>{check(p>=0&&l>=0,'Power and loss must be nonnegative.');return p*10**((g-l)/10)},'Result in watts.']],
-'Basic mathematics':[['Addition','a + b',['a','b'],(a,b)=>a+b],['Subtraction','a − b',['a','b'],(a,b)=>a-b],['Multiplication','a × b',['a','b'],(a,b)=>a*b],['Division','a / b',['a','b'],(a,b)=>{check(b!==0,'Cannot divide by zero.');return a/b}],['Percentage','p × x / 100',['Percent','Value'],(p,x)=>p*x/100]],
-'Algebra':[['Linear equation','ax + b = 0',['a','b'],(a,b)=>{check(a!==0,'a must be nonzero.');return -b/a}],['Quadratic roots','x = (−b ± √(b² − 4ac)) / 2a',['a','b','c'],(a,b,c)=>{check(a!==0,'a must be nonzero.');let d=b*b-4*a*c;check(d>=0,'No real roots.');return `${(-b+Math.sqrt(d))/(2*a)}, ${(-b-Math.sqrt(d))/(2*a)}`}]],
-'Geometry':[['Circle area','A = πr²',['Radius'],r=>{check(r>=0,'Radius cannot be negative.');return Math.PI*r*r}],['Pythagorean theorem','c = √(a²+b²)',['Leg a','Leg b'],(a,b)=>{check(positive(a,b),'Legs must be positive.');return Math.hypot(a,b)}]],
-'Trigonometry':[['Sine','sin(θ)',['Angle (degrees)'],x=>Math.sin(x*Math.PI/180)],['Cosine','cos(θ)',['Angle (degrees)'],x=>Math.cos(x*Math.PI/180)]],
-'Advanced mathematics':[['Power rule derivative','f′(x) = n × x^(n−1)',['Exponent n','x'],(n,x)=>n===0?0:n*x**(n-1)],['Natural logarithm','ln(x)',['x'],x=>{check(x>0,'x must be positive.');return Math.log(x)}]],
-'Electrical & electronics':[['Ohm’s law','V = I × R',['Current (A)','Resistance (Ω)'],(i,r)=>{check(r>=0,'Resistance cannot be negative.');return i*r},'Result in volts.'],['Electrical power','P = V × I',['Voltage (V)','Current (A)'],(v,i)=>v*i,'Result in watts.']],
-'Physics & engineering':[['Force','F = ma',['Mass (kg)','Acceleration (m/s²)'],(m,a)=>{check(m>=0,'Mass cannot be negative.');return m*a},'Result in newtons.'],['Kinetic energy','E = ½mv²',['Mass (kg)','Speed (m/s)'],(m,v)=>{check(m>=0&&v>=0,'Use nonnegative values.');return .5*m*v*v},'Result in joules.']]};
-const $=id=>document.getElementById(id);function opts(el,items){el.replaceChildren(...items.map((x,i)=>new Option(x,i)))}const topics=Object.keys(data);opts($('topic'),topics);function equations(){opts($('eq'),data[topics[$('topic').value]].map(x=>x[0]));fields()}function current(){return data[topics[$('topic').value]][$('eq').value]}function fields(){let e=current();$('formula').textContent=e[1];$('fields').replaceChildren(...e[2].map((x,i)=>{let d=document.createElement('div'),l=document.createElement('label'),n=document.createElement('input');n.id='v'+i;l.htmlFor=n.id;l.textContent=x;n.type='number';n.step='any';n.required=true;d.append(l,n);return d}));$('result').textContent='Enter values to calculate.';$('note').textContent=e[4]||''} $('topic').onchange=equations;$('eq').onchange=fields;$('reset').onclick=fields;$('form').onsubmit=e=>{e.preventDefault();try{let q=current(),a=q[2].map((_,i)=>Number($('v'+i).value));check(a.every(Number.isFinite),'Enter finite numbers.');let r=q[3](...a);check(typeof r==='string'||Number.isFinite(r),'Result is undefined or out of range.');$('result').textContent=typeof r==='number'?Number(r.toPrecision(10)):r}catch(err){$('result').textContent=err.message}};equations();</script></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Radio and Math Calculators</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, sans-serif;
+      background: #10191b;
+      color: #edf5f3;
+    }
+    body { margin: 0; padding: clamp(1rem, 6vw, 4rem) 1rem; }
+    main { max-width: 38rem; margin: auto; }
+    h1 { font-size: clamp(2.4rem, 9vw, 4rem); margin: 0; letter-spacing: -.05em; }
+    .formula { color: #9ce5cb; margin: .4rem 0 1.75rem; font-size: 1.1rem; }
+    .panel { background: #19282a; border: 1px solid #385155; border-radius: 1rem; padding: clamp(.9rem, 4vw, 1.5rem); }
+    label { display: block; font-weight: 650; margin-bottom: .5rem; }
+    input, button { box-sizing: border-box; font: inherit; border-radius: .5rem; }
+    input { width: 100%; border: 1px solid #658487; background: #10191b; color: inherit; padding: .65rem .75rem; }
+    .presets { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .65rem; }
+    button { cursor: pointer; padding: .45rem .65rem; border: 1px solid #658487; background: #233a3c; color: #edf5f3; }
+    button:hover { background: #345053; }
+    :focus-visible { outline: 2px solid #9ce5cb; outline-offset: 3px; }
+    #status { color: #ffd1ad; margin-bottom: 0; }
+    #status:empty { margin: 0; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1.25rem; font-variant-numeric: tabular-nums; }
+    th, td { padding: .6rem .25rem; border-bottom: 1px solid #385155; text-align: right; overflow-wrap: anywhere; }
+    th:first-child { text-align: left; }
+    thead th { color: #9ce5cb; }
+    tbody tr:last-child > * { border-bottom: 0; }
+    .note { color: #bfcecc; line-height: 1.55; }
+    nav { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; }
+    nav button[aria-pressed="true"] { background: #9ce5cb; color: #10191b; }
+    select { max-width: 100%; font: inherit; padding: .45rem; border-radius: .5rem; }
+    form label { margin-top: .85rem; }
+    form button { margin-top: 1rem; }
+    output { display: block; margin-top: .85rem; color: #9ce5cb; font-size: 1.25rem; overflow-wrap: anywhere; }
+    output:empty { margin: 0; }
+    summary { cursor: pointer; }
+    .wave-controls { display: flex; flex-wrap: wrap; gap: 1rem; }
+    .wave-input { margin-top: 1rem; }
+    #feedline-form select { width: 100%; }
+    #feedline-length { padding: 0; accent-color: #9ce5cb; }
+    #feedline-distance { display: block; margin-bottom: .5rem; }
+    .feedline-results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1.25rem; }
+    .feedline-results output { margin-top: .3rem; font-weight: 700; }
+    .feedline-bar { display: flex; overflow: hidden; height: 1.25rem; border-radius: .5rem; background: #e97979; }
+    .feedline-bar span { background: #55c993; }
+    .feedline-legend { display: flex; justify-content: space-between; gap: .5rem; }
+    #radio-tool { margin-bottom: 1rem; }
+    #lengths tr[data-selected] { background: #233a3c; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Radio and Math Calculators</h1>
+    <nav aria-label="Calculators">
+      <button type="button" data-view="wave" aria-controls="wave" aria-pressed="true">HAM/GMRS</button>
+      <button type="button" data-view="scientific" aria-controls="scientific" aria-pressed="false">Scientific</button>
+      <button type="button" data-view="formulas" aria-controls="formulas" aria-pressed="false">Formulas</button>
+    </nav>
+    <div id="wave">
+      <label for="radio-tool">HAM/GMRS calculator or equation</label>
+      <select id="radio-tool">
+        <optgroup label="Radio and antennas">
+          <option value="wavelength">Wavelength and frequency</option>
+          <option value="decibels">Power ratio in decibels</option>
+          <option value="gain">Antenna gain (dBi and dBd)</option>
+          <option value="impedance">Antenna feed-point impedance</option>
+          <option value="feedline">Feedline loss</option>
+        </optgroup>
+        <optgroup label="Electronics" id="radio-electronics"></optgroup>
+      </select>
+      <section class="panel" data-radio-tool="wavelength" aria-label="Wavelength calculator">
+        <div class="wave-controls">
+          <div>
+            <label for="wave-portion">Wave portion</label>
+            <select id="wave-portion">
+              <option value="1">Full wave</option>
+              <option value="2">Half wave</option>
+              <option value="4">Quarter wave</option>
+            </select>
+          </div>
+          <div>
+            <label for="wave-target">Solve for</label>
+            <select id="wave-target">
+              <option value="length">Length</option>
+              <option value="frequency">Frequency</option>
+            </select>
+          </div>
+        </div>
+        <div id="frequency-input" class="wave-input">
+          <label for="frequency">Frequency (MHz)</label>
+          <input id="frequency" type="number" step="any" inputmode="decimal" value="146.520" required aria-describedby="status">
+          <div class="presets" role="group" aria-label="Frequency presets">
+            <button type="button" value="146.520">146.520 MHz</button>
+            <button type="button" value="462.5625">462.5625 MHz</button>
+          </div>
+        </div>
+        <div id="length-input" class="wave-input" hidden>
+          <div class="wave-controls">
+            <div>
+              <label for="wave-length">Selected portion length</label>
+              <input id="wave-length" type="number" step="any" inputmode="decimal" required aria-describedby="status">
+            </div>
+            <div>
+              <label for="wave-unit">Length unit</label>
+              <select id="wave-unit"><option value="1">Meters</option><option value="0.0254">Inches</option></select>
+            </div>
+          </div>
+        </div>
+        <p id="status" role="status"></p>
+        <p id="wave-equation" class="note">Full wave (m) ≈ 300 / f (MHz)</p>
+        <output id="wave-result" aria-live="polite"></output>
+        <table aria-label="Theoretical wavelengths">
+          <thead>
+            <tr><th scope="col">Wave</th><th scope="col">Meters</th><th scope="col">Inches</th></tr>
+          </thead>
+          <tbody id="lengths">
+            <tr><th scope="row">Full</th><td>—</td><td>—</td></tr>
+            <tr><th scope="row">Half</th><td>—</td><td>—</td></tr>
+            <tr><th scope="row">Quarter</th><td>—</td><td>—</td></tr>
+          </tbody>
+        </table>
+        <noscript>Enable JavaScript in your browser to calculate wavelengths.</noscript>
+        <p class="note">These are theoretical free-space lengths. Actual antenna elements may need different lengths because of their materials, construction, and surroundings. Measure and tune the finished antenna.</p>
+      </section>
+      <section class="panel" id="radio-equation-panel" aria-label="Radio and electronics equation" hidden>
+        <form id="radio-equation-form">
+          <p class="formula" id="radio-equation"></p>
+          <div id="radio-equation-inputs"></div>
+          <button type="submit">Calculate</button>
+          <output id="radio-equation-result" aria-live="polite"></output>
+        </form>
+        <p class="note" id="decibel-note">P<sub>1</sub> is the reference power and P<sub>2</sub> is the measured power. Use positive values in the same units.</p>
+      </section>
+      <section class="panel" data-radio-tool="gain" aria-labelledby="antenna-gain" hidden>
+        <h2 id="antenna-gain">Antenna gain in dBi and dBd</h2>
+        <ul>
+          <li><strong>dBi</strong> measures gain relative to an ideal isotropic radiator.</li>
+          <li><strong>dBd</strong> measures gain relative to an ideal half-wave dipole.</li>
+        </ul>
+        <p class="formula">Gain (dBi) = gain (dBd) + 2.15<br>
+          Gain (dBd) = gain (dBi) &minus; 2.15</p>
+        <form id="gain-form">
+          <label for="gain-unit">Convert</label>
+          <select id="gain-unit">
+            <option value="dBd">dBd to dBi</option>
+            <option value="dBi">dBi to dBd</option>
+          </select>
+          <label for="gain-value">Antenna gain in <span id="gain-input-unit">dBd</span></label>
+          <input id="gain-value" type="number" step="any" inputmode="decimal" required>
+          <button type="submit">Convert gain</button>
+          <output id="gain-result" for="gain-unit gain-value" aria-live="polite"></output>
+        </form>
+        <p class="note">For example, 3 dBd is about 5.15 dBi.</p>
+      </section>
+      <section class="panel" data-radio-tool="impedance" aria-labelledby="impedance-heading" hidden>
+        <h2 id="impedance-heading">Antenna feed-point impedance</h2>
+        <p class="formula">Z = R + jX<br>
+          |Z| = &radic;(R<sup>2</sup> + X<sup>2</sup>)</p>
+        <p class="note">R is resistance and X is reactance, both in ohms (&Omega;). The symbol j denotes the imaginary unit. Positive X is inductive and negative X is capacitive.</p>
+        <form id="impedance-form">
+          <label for="impedance-resistance">Resistance R (&Omega;)</label>
+          <input id="impedance-resistance" type="number" min="0" step="any" inputmode="decimal" required>
+          <label for="impedance-reactance">Reactance X (&Omega;)</label>
+          <input id="impedance-reactance" type="number" step="any" inputmode="decimal" required>
+          <button type="submit">Calculate impedance</button>
+          <div aria-live="polite">
+            <output id="impedance-complex" for="impedance-resistance impedance-reactance"></output>
+            <output id="impedance-magnitude" for="impedance-resistance impedance-reactance"></output>
+          </div>
+        </form>
+        <p class="note">For example, 40 + j30 &Omega; has a magnitude of 50 &Omega;. To match 50 &Omega; coax at the operating frequency, the antenna feed-point impedance must be 50 + j0 &Omega;.</p>
+      </section>
+      <section class="panel" data-radio-tool="feedline" aria-labelledby="feedline-heading" hidden>
+        <h2 id="feedline-heading">Feedline loss calculator</h2>
+        <form id="feedline-form">
+          <label for="feedline-mode">Solve for</label>
+          <select id="feedline-mode">
+            <option value="cable">Loss and power from cable length</option>
+            <option value="known">Power from known total loss (dB)</option>
+            <optgroup label="Maximum cable length">
+              <option value="loss">From maximum loss (dB)</option>
+              <option value="delivered">From minimum watts reaching antenna</option>
+              <option value="lost">From maximum watts lost</option>
+              <option value="percent">From minimum percent delivered</option>
+            </optgroup>
+          </select>
+          <label for="feedline-power">Transmitter power (watts)</label>
+          <input id="feedline-power" type="number" min="0" step="any" inputmode="decimal" value="50" required>
+          <div id="feedline-cable-controls">
+            <label for="feedline-cable">Coaxial cable type</label>
+            <select id="feedline-cable">
+              <optgroup label="50-ohm coax">
+                <option value="10.5">RG-58</option>
+                <option value="7.12">RG-8X (Belden 9258)</option>
+                <option value="5.4">LMR-240</option>
+                <option value="2.7" selected>LMR-400</option>
+                <option value="1.47">&frac12;-inch Heliax (LDF4-50A)</option>
+              </optgroup>
+              <optgroup label="75-ohm coax">
+                <option value="4.15">RG-6 (Belden 1694A)</option>
+              </optgroup>
+              <option value="custom">Other coax &mdash; custom attenuation</option>
+            </select>
+            <div id="feedline-custom" hidden>
+              <label for="feedline-attenuation">Attenuation at your frequency (dB per 100 ft)</label>
+              <input id="feedline-attenuation" type="number" min="0" step="any" inputmode="decimal" disabled>
+            </div>
+          </div>
+          <div id="feedline-slider">
+            <label for="feedline-length">Cable length</label>
+            <span id="feedline-distance">50 ft</span>
+            <input id="feedline-length" type="range" min="5" max="200" step="5" value="50" aria-valuetext="50 feet">
+          </div>
+          <div id="feedline-target-controls" hidden>
+            <label for="feedline-target" id="feedline-target-label">Total feedline loss (dB)</label>
+            <input id="feedline-target" type="number" min="0" step="any" inputmode="decimal" disabled>
+          </div>
+          <div id="feedline-max-controls" hidden>
+            <label for="feedline-max-length">Maximum cable length</label>
+            <output id="feedline-max-length" aria-live="polite"></output>
+          </div>
+          <div class="feedline-results" aria-live="polite">
+            <div>Feedline loss<output id="feedline-result"></output></div>
+            <div>Power reaching antenna<output id="feedline-delivered"></output></div>
+            <div>Power lost<output id="feedline-lost"></output></div>
+            <div>Power delivered<output id="feedline-percent"></output></div>
+          </div>
+          <p class="feedline-bar" id="feedline-bar" aria-hidden="true"><span id="feedline-bar-fill"></span></p>
+          <p class="feedline-legend" id="feedline-legend" aria-hidden="true"><span>Delivered</span><span>Lost</span></p>
+          <p class="note" id="feedline-status" role="status"></p>
+          <p class="note">Presets estimate cable loss at 462 MHz. RG-58 and LMR-400 use the lesson values. Other presets use representative manufacturer data. Results assume matched impedance and exclude connector losses.</p>
+        </form>
+      </section>
+    </div>
+    <section id="scientific" class="panel" aria-label="Scientific calculator" hidden>
+      <form id="expression-form">
+        <label for="expression">Expression</label>
+        <input id="expression" type="text" maxlength="500" autocomplete="off" spellcheck="false" placeholder="sqrt(81) + 2^3" required>
+        <label for="angle-unit">Angles</label>
+        <select id="angle-unit"><option>Degrees</option><option>Radians</option></select>
+        <div><button>Calculate</button></div>
+        <output id="expression-result" aria-live="polite"></output>
+      </form>
+      <details class="note">
+        <summary>Supported notation</summary>
+        <p>Use +, −, ×, ÷, ^, %, !, parentheses, and explicit multiplication such as 2*pi. Divide by 100 with the postfix percent sign, as in 200*15%. Use e notation for scientific notation, as in 1.2e-3.</p>
+        <p>Constants are pi (π) and e. Functions include sqrt, cbrt, abs, ln, log (base 10), exp, sin, cos, tan, asin, acos, atan, sinh, cosh, tanh, floor, ceil, and round. Try mean(2,4,9), median(2,4,9), min(2,4,9), or max(2,4,9).</p>
+      </details>
+    </section>
+    <section id="formulas" class="panel" aria-label="Formula calculator" hidden>
+      <form id="formula-form">
+        <label for="formula-choice">Equation</label>
+        <select id="formula-choice"></select>
+        <p class="formula" id="equation"></p>
+        <div id="formula-inputs"></div>
+        <button>Calculate</button>
+        <output id="formula-result" aria-live="polite"></output>
+      </form>
+    </section>
+    <noscript>Enable JavaScript to use the scientific calculator and formula library.</noscript>
+  </main>
+  <script>
+    const frequency = document.querySelector('#frequency');
+    const waveStatus = document.querySelector('#status');
+    const results = document.querySelectorAll('#lengths td');
+    const rows = document.querySelectorAll('#lengths tr');
+    const portion = document.querySelector('#wave-portion');
+    const target = document.querySelector('#wave-target');
+    const length = document.querySelector('#wave-length');
+    const unit = document.querySelector('#wave-unit');
+    const waveResult = document.querySelector('#wave-result');
+    const waveEquation = document.querySelector('#wave-equation');
+    const frequencyInput = document.querySelector('#frequency-input');
+    const lengthInput = document.querySelector('#length-input');
+    const format = new Intl.NumberFormat('en', { maximumFractionDigits: 4 });
+
+    function displayWaveValue(value) {
+      return value < 0.0001 || value >= 1e9 ? value.toExponential(4) : format.format(value);
+    }
+
+    function calculate() {
+      const solveFrequency = target.value === 'frequency';
+      const divisor = Number(portion.value);
+      const label = portion.selectedOptions[0].textContent;
+      const input = solveFrequency ? length : frequency;
+      const value = input.valueAsNumber;
+      const metersPerUnit = Number(unit.value);
+      const mhz = solveFrequency ? (300 / divisor / metersPerUnit) / value : value;
+      const fullMeters = 300 / mhz;
+      const fullInches = fullMeters / 0.0254;
+      const positive = Number.isFinite(value) && value > 0;
+      const valid = positive && mhz > 0 && Number.isFinite(mhz) && Number.isFinite(fullInches);
+
+      frequencyInput.hidden = solveFrequency;
+      lengthInput.hidden = !solveFrequency;
+      input.setAttribute('aria-invalid', String(!valid));
+      waveStatus.textContent = '';
+      if (!positive) {
+        waveStatus.textContent = solveFrequency ? 'Enter a length greater than zero.' : 'Enter a frequency greater than 0 MHz.';
+      } else if (!valid) {
+        waveStatus.textContent = 'This value is outside the calculation range.';
+      }
+      const lengthTerm = metersPerUnit === 1 ? 'L (m)' : 'L (in) × 0.0254';
+      const numerator = 300 / divisor;
+      waveEquation.textContent = solveFrequency
+        ? 'f (MHz) ≈ ' + numerator + ' / (' + lengthTerm + ')'
+        : label + ' (m) ≈ ' + numerator + ' / f (MHz)';
+      waveResult.textContent = '';
+      if (valid) {
+        waveResult.textContent = solveFrequency
+          ? 'Frequency ≈ ' + displayWaveValue(mhz) + ' MHz'
+          : label + ' ≈ ' + displayWaveValue(fullMeters / divisor) + ' m · ' + displayWaveValue(fullInches / divisor) + ' in';
+      }
+      rows.forEach((row, index) => row.toggleAttribute('data-selected', 2 ** index === divisor));
+      results.forEach((cell, index) => {
+        const fullLength = index % 2 === 0 ? fullMeters : fullInches;
+        const rowDivisor = 2 ** Math.floor(index / 2);
+        cell.textContent = valid ? displayWaveValue(fullLength / rowDivisor) : '—';
+      });
+    }
+
+    frequency.addEventListener('input', calculate);
+    length.addEventListener('input', calculate);
+    [portion, target, unit].forEach(select => select.addEventListener('change', calculate));
+    document.querySelectorAll('.presets button').forEach(button => {
+      button.addEventListener('click', () => {
+        frequency.value = button.value;
+        calculate();
+      });
+    });
+    calculate();
+  </script>
+  <script>
+    const viewButtons = document.querySelectorAll('[data-view]');
+    viewButtons.forEach(button => {
+      button.addEventListener('click', () => {
+        viewButtons.forEach(item => {
+          const active = item === button;
+          item.setAttribute('aria-pressed', String(active));
+          document.getElementById(item.dataset.view).hidden = !active;
+        });
+      });
+    });
+
+    function realNumber(value) {
+      if (!Number.isFinite(value)) throw new Error('No finite real result for these inputs.');
+      return value;
+    }
+
+    function readable(value) {
+      return String(Number(realNumber(value).toPrecision(12)));
+    }
+
+    const gainForm = document.querySelector('#gain-form');
+    const gainUnit = document.querySelector('#gain-unit');
+    const gainInputUnit = document.querySelector('#gain-input-unit');
+    const gainValue = document.querySelector('#gain-value');
+    const gainResult = document.querySelector('#gain-result');
+
+    gainForm.addEventListener('input', () => { gainResult.textContent = ''; });
+    gainUnit.addEventListener('change', () => {
+      gainInputUnit.textContent = gainUnit.value;
+      gainResult.textContent = '';
+    });
+    gainForm.addEventListener('submit', event => {
+      event.preventDefault();
+      try {
+        const fromDipole = gainUnit.value === 'dBd';
+        const converted = gainValue.valueAsNumber + (fromDipole ? 2.15 : -2.15);
+        gainResult.textContent = readable(converted) + (fromDipole ? ' dBi' : ' dBd');
+      } catch (error) {
+        gainResult.textContent = error.message;
+      }
+    });
+
+    const impedanceForm = document.querySelector('#impedance-form');
+    const resistance = document.querySelector('#impedance-resistance');
+    const reactance = document.querySelector('#impedance-reactance');
+    const complexImpedance = document.querySelector('#impedance-complex');
+    const impedanceMagnitude = document.querySelector('#impedance-magnitude');
+
+    impedanceForm.addEventListener('input', () => {
+      complexImpedance.textContent = '';
+      impedanceMagnitude.textContent = '';
+    });
+    impedanceForm.addEventListener('submit', event => {
+      event.preventDefault();
+      try {
+        const r = realNumber(resistance.valueAsNumber);
+        const x = realNumber(reactance.valueAsNumber);
+        if (r < 0) throw new Error('Enter a nonnegative resistance.');
+        const magnitude = readable(Math.hypot(r, x));
+        const sign = x < 0 ? ' − ' : ' + ';
+        complexImpedance.textContent = 'Z = ' + readable(r) + sign + 'j' + readable(Math.abs(x)) + ' Ω';
+        impedanceMagnitude.textContent = '|Z| = ' + magnitude + ' Ω';
+      } catch (error) {
+        complexImpedance.textContent = error.message;
+        impedanceMagnitude.textContent = '';
+      }
+    });
+
+
+    const feedlineForm = document.querySelector('#feedline-form');
+    const feedlineMode = document.querySelector('#feedline-mode');
+    const feedlineCableControls = document.querySelector('#feedline-cable-controls');
+    const feedlineSlider = document.querySelector('#feedline-slider');
+    const feedlineTargetControls = document.querySelector('#feedline-target-controls');
+    const feedlineTargetLabel = document.querySelector('#feedline-target-label');
+    const feedlineTarget = document.querySelector('#feedline-target');
+    const feedlineMaxControls = document.querySelector('#feedline-max-controls');
+    const feedlineMaxLength = document.querySelector('#feedline-max-length');
+    const feedlinePower = document.querySelector('#feedline-power');
+    const feedlineCable = document.querySelector('#feedline-cable');
+    const feedlineCustom = document.querySelector('#feedline-custom');
+    const feedlineAttenuation = document.querySelector('#feedline-attenuation');
+    const feedlineLength = document.querySelector('#feedline-length');
+    const feedlineDistance = document.querySelector('#feedline-distance');
+    const feedlineResult = document.querySelector('#feedline-result');
+    const feedlineDelivered = document.querySelector('#feedline-delivered');
+    const feedlineLost = document.querySelector('#feedline-lost');
+    const feedlinePercent = document.querySelector('#feedline-percent');
+    const feedlineBar = document.querySelector('#feedline-bar');
+    const feedlineBarFill = document.querySelector('#feedline-bar-fill');
+    const feedlineLegend = document.querySelector('#feedline-legend');
+    const feedlineStatus = document.querySelector('#feedline-status');
+
+    const feedlineTargetLabels = {
+      known: 'Total feedline loss (dB)',
+      loss: 'Maximum feedline loss (dB)',
+      delivered: 'Minimum power reaching antenna (W)',
+      lost: 'Maximum power lost (W)',
+      percent: 'Minimum power delivered (%)'
+    };
+
+    function feedlineLossBudget(mode, target, power) {
+      if (mode === 'delivered') {
+        if (target > power) throw new Error('Minimum power reaching the antenna cannot exceed transmitter power.');
+        return target === 0 ? Infinity : 10 * (Math.log10(power) - Math.log10(target));
+      }
+      if (mode === 'lost') {
+        if (target >= power) return Infinity;
+        const fraction = target / power;
+        return fraction < 0.5
+          ? -10 * Math.log1p(-fraction) / Math.LN10
+          : 10 * (Math.log10(power) - Math.log10(power - target));
+      }
+      if (mode === 'percent') {
+        if (target > 100) throw new Error('Enter a percentage from 0 to 100.');
+        return target === 0 ? Infinity : 10 * (2 - Math.log10(target));
+      }
+      return target;
+    }
+
+    function updateFeedline() {
+      const mode = feedlineMode.value;
+      const fromCable = mode === 'cable';
+      const usesCable = mode !== 'known';
+      const solvesLength = usesCable && !fromCable;
+      const custom = usesCable && feedlineCable.value === 'custom';
+      const attenuation = custom ? feedlineAttenuation.valueAsNumber : Number(feedlineCable.value);
+      const power = feedlinePower.valueAsNumber;
+      const feet = feedlineLength.valueAsNumber;
+
+      feedlineCableControls.hidden = !usesCable;
+      feedlineCable.disabled = !usesCable;
+      feedlineCustom.hidden = !custom;
+      feedlineAttenuation.disabled = !custom;
+      feedlineSlider.hidden = !fromCable;
+      feedlineLength.disabled = !fromCable;
+      feedlineTargetControls.hidden = fromCable;
+      feedlineTarget.disabled = fromCable;
+      feedlineMaxControls.hidden = !solvesLength;
+      if (!fromCable) feedlineTargetLabel.textContent = feedlineTargetLabels[mode];
+      feedlineDistance.textContent = feet + ' ft';
+      feedlineLength.setAttribute('aria-valuetext', feet + ' feet');
+
+      let loss;
+      let maxLength = '';
+      let status = '';
+      try {
+        if (!Number.isFinite(power) || power < 0) throw new Error('Enter nonnegative transmitter power in watts.');
+        if (usesCable && (!Number.isFinite(attenuation) || attenuation < 0)) {
+          throw new Error('Enter nonnegative cable attenuation in dB per 100 ft.');
+        }
+        if (fromCable) {
+          loss = attenuation * (feet / 100);
+        } else {
+          const target = feedlineTarget.valueAsNumber;
+          if (!Number.isFinite(target) || target < 0) throw new Error('Enter a nonnegative value for the selected loss or power.');
+          const budget = feedlineLossBudget(mode, target, power);
+          if (!solvesLength) {
+            loss = budget;
+          } else if (attenuation === 0 || !Number.isFinite(budget)) {
+            maxLength = 'No finite limit';
+            if (attenuation === 0) loss = 0;
+          } else {
+            maxLength = readable((budget / attenuation) * 100) + ' ft';
+            loss = budget;
+          }
+        }
+        if (loss !== undefined && !Number.isFinite(loss)) throw new Error('The result is outside the calculation range.');
+      } catch (error) {
+        status = error.message;
+      }
+
+      const valid = !status && Number.isFinite(loss);
+      const fraction = 10 ** (-loss / 10);
+      const delivered = power * fraction;
+      const lost = power * -Math.expm1(-loss * Math.LN10 / 10);
+      feedlineMaxLength.textContent = maxLength || (solvesLength ? '—' : '');
+      feedlineResult.textContent = valid ? loss.toFixed(2) + ' dB' : '—';
+      feedlineDelivered.textContent = valid ? delivered.toFixed(2) + ' W' : '—';
+      feedlineLost.textContent = valid ? lost.toFixed(2) + ' W' : '—';
+      feedlinePercent.textContent = valid ? (fraction * 100).toFixed(1) + '%' : '—';
+      feedlineBar.style.visibility = valid ? 'visible' : 'hidden';
+      feedlineLegend.style.visibility = valid ? 'visible' : 'hidden';
+      feedlineBarFill.style.width = valid ? (fraction * 100) + '%' : '0%';
+      feedlineStatus.textContent = status;
+    }
+
+    feedlineForm.addEventListener('input', updateFeedline);
+    feedlineCable.addEventListener('change', updateFeedline);
+    feedlineMode.addEventListener('change', () => {
+      feedlineTarget.value = '';
+      updateFeedline();
+    });
+    feedlineForm.addEventListener('submit', event => {
+      event.preventDefault();
+      updateFeedline();
+    });
+    updateFeedline();
+
+    function factorial(value) {
+      if (!Number.isInteger(value) || value < 0 || value > 170) {
+        throw new Error('Factorial requires a whole number from 0 to 170.');
+      }
+      let product = 1;
+      for (let factor = 2; factor <= value; factor++) product *= factor;
+      return product;
+    }
+
+    function evaluateExpression(source, degrees) {
+      const normalized = source.toLowerCase().replaceAll('−', '-').replaceAll('×', '*')
+        .replaceAll('÷', '/').replaceAll('π', 'pi');
+      const tokens = normalized.match(/(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?|[a-z]+|[^\s]/g) || [];
+      const radiansPerUnit = degrees ? Math.PI / 180 : 1;
+      const functions = new Map([
+        ['sqrt', Math.sqrt], ['cbrt', Math.cbrt], ['abs', Math.abs], ['ln', Math.log],
+        ['log', Math.log10], ['exp', Math.exp], ['floor', Math.floor], ['ceil', Math.ceil],
+        ['round', Math.round], ['sinh', Math.sinh], ['cosh', Math.cosh], ['tanh', Math.tanh],
+        ['sin', x => Math.sin(x * radiansPerUnit)], ['cos', x => Math.cos(x * radiansPerUnit)],
+        ['tan', x => {
+          const radians = x * radiansPerUnit;
+          if (Math.abs(Math.cos(radians)) < Number.EPSILON) throw new Error('Tangent is undefined at this angle.');
+          return Math.tan(radians);
+        }],
+        ['asin', x => Math.asin(x) / radiansPerUnit], ['acos', x => Math.acos(x) / radiansPerUnit],
+        ['atan', x => Math.atan(x) / radiansPerUnit]
+      ]);
+      const lists = new Map([
+        ['min', values => Math.min(...values)], ['max', values => Math.max(...values)],
+        ['mean', values => values.reduce((sum, value) => sum + value / values.length, 0)],
+        ['median', values => {
+          values.sort((a, b) => a - b);
+          const middle = Math.floor(values.length / 2);
+          return values.length % 2 ? values[middle] : values[middle - 1] / 2 + values[middle] / 2;
+        }]
+      ]);
+      let index = 0;
+      const peek = () => tokens[index];
+      const take = () => tokens[index++];
+
+      function expect(token) {
+        if (take() !== token) throw new Error('Expected ' + token + '.');
+      }
+
+      function primary() {
+        const token = take();
+        if (token === '(') {
+          const value = sum();
+          expect(')');
+          return value;
+        }
+        if (token === 'pi') return Math.PI;
+        if (token === 'e') return Math.E;
+        if (token && /^\d|^\.\d/.test(token)) return realNumber(Number(token));
+        if (functions.has(token) || lists.has(token)) {
+          expect('(');
+          const values = [sum()];
+          while (peek() === ',') {
+            take();
+            values.push(sum());
+          }
+          expect(')');
+          if (lists.has(token)) return realNumber(lists.get(token)(values));
+          if (values.length !== 1) throw new Error(token + ' takes one argument.');
+          return realNumber(functions.get(token)(values[0]));
+        }
+        throw new Error(token ? 'Unexpected token ' + token + '.' : 'Enter a complete expression.');
+      }
+
+      function power() {
+        let value = primary();
+        while (peek() === '%' || peek() === '!') {
+          value = take() === '%' ? value / 100 : factorial(value);
+        }
+        if (peek() === '^') {
+          take();
+          value = realNumber(value ** unary());
+        }
+        return value;
+      }
+
+      function unary() {
+        if (peek() === '-') {
+          take();
+          return -unary();
+        }
+        if (peek() === '+') {
+          take();
+          return unary();
+        }
+        return power();
+      }
+
+      function product() {
+        let value = unary();
+        while (peek() === '*' || peek() === '/') {
+          const operator = take();
+          const right = unary();
+          if (operator === '/' && right === 0) throw new Error('Cannot divide by zero.');
+          value = realNumber(operator === '*' ? value * right : value / right);
+        }
+        return value;
+      }
+
+      function sum() {
+        let value = product();
+        while (peek() === '+' || peek() === '-') {
+          const operator = take();
+          const right = product();
+          value = realNumber(operator === '+' ? value + right : value - right);
+        }
+        return value;
+      }
+
+      const value = sum();
+      if (peek() !== undefined) throw new Error('Unexpected token ' + peek() + '. Use * for multiplication.');
+      return value;
+    }
+
+    const expressionForm = document.querySelector('#expression-form');
+    const expressionResult = document.querySelector('#expression-result');
+    expressionForm.addEventListener('input', () => { expressionResult.textContent = ''; });
+    expressionForm.addEventListener('submit', event => {
+      event.preventDefault();
+      try {
+        const source = document.querySelector('#expression').value;
+        const degrees = document.querySelector('#angle-unit').value === 'Degrees';
+        expressionResult.textContent = readable(evaluateExpression(source, degrees));
+      } catch (error) {
+        expressionResult.textContent = error.message;
+      }
+    });
+
+    function positive(...values) {
+      if (values.some(value => value <= 0)) throw new Error('Enter dimensions greater than zero.');
+    }
+
+    const formulas = {
+      'Algebra': [
+        ['Linear equation', 'ax + b = 0', ['a', 'b'], (a, b) => {
+          if (a === 0) return b === 0 ? 'Infinitely many solutions.' : 'No solution.';
+          return 'x = ' + readable(-b / a);
+        }],
+        ['Quadratic equation', 'ax² + bx + c = 0', ['a', 'b', 'c'], (a, b, c) => {
+          if (a === 0) throw new Error('Use the linear equation when a is zero.');
+          const scale = Math.max(Math.abs(a), Math.abs(b), Math.abs(c));
+          a /= scale;
+          b /= scale;
+          c /= scale;
+          const discriminant = b * b - 4 * a * c;
+          if (discriminant === 0) return 'x = ' + readable(-b / (2 * a)) + ' (double root)';
+          if (discriminant < 0) {
+            return 'x = ' + readable(-b / (2 * a)) + ' ± ' + readable(Math.sqrt(-discriminant) / (2 * Math.abs(a))) + 'i';
+          }
+          const q = -(b + (b < 0 ? -1 : 1) * Math.sqrt(discriminant)) / 2;
+          return 'x₁ = ' + readable(q / a) + ', x₂ = ' + readable(c / q);
+        }],
+        ['Slope between two points', 'm = (y₂ − y₁) / (x₂ − x₁)', ['x₁', 'y₁', 'x₂', 'y₂'], (x1, y1, x2, y2) =>
+          x1 === x2 ? 'Slope is undefined.' : (y2 - y1) / (x2 - x1)],
+        ['Percentage change', 'Change (%) = 100 × (new − old) / old', ['Original value', 'New value'], (oldValue, newValue) => {
+          if (oldValue === 0) throw new Error('Percentage change is undefined from zero.');
+          return readable(100 * ((newValue - oldValue) / oldValue)) + '%';
+        }]
+      ],
+      'Geometry and trigonometry': [
+        ['Right-triangle hypotenuse', 'c = √(a² + b²)', ['Leg a', 'Leg b'], (a, b) => { positive(a, b); return Math.hypot(a, b); }],
+        ['Circle area and circumference', 'A = πr², C = 2πr', ['Radius'], r => {
+          positive(r);
+          return 'Area = ' + readable(Math.PI * r ** 2) + ', circumference = ' + readable(2 * Math.PI * r);
+        }],
+        ['Rectangle area', 'A = lw', ['Length', 'Width'], (l, w) => { positive(l, w); return l * w; }],
+        ['Triangle area', 'A = bh / 2', ['Base', 'Height'], (b, h) => { positive(b, h); return b * h / 2; }],
+        ['Cylinder volume', 'V = πr²h', ['Radius', 'Height'], (r, h) => { positive(r, h); return Math.PI * r ** 2 * h; }],
+        ['Sphere volume', 'V = 4πr³ / 3', ['Radius'], r => { positive(r); return 4 * Math.PI * r ** 3 / 3; }],
+        ['Law of cosines', 'c = √(a² + b² − 2ab cos C)', ['Side a', 'Side b', 'Included angle C (degrees)'], (a, b, angle) => {
+          positive(a, b);
+          if (angle <= 0 || angle >= 180) throw new Error('Enter an angle between 0° and 180°.');
+          return Math.hypot(a - b, 2 * Math.sqrt(a) * Math.sqrt(b) * Math.sin(angle * Math.PI / 360));
+        }]
+      ],
+      'Calculus (power rule)': [
+        ['Derivative of a power at x', 'If f(x) = axⁿ, then f′(x) = anxⁿ⁻¹', ['Coefficient a', 'Exponent n', 'Point x'], (a, n, x) => {
+          realNumber(x ** n);
+          return n === 0 ? 0 : a * n * x ** (n - 1);
+        }],
+        ['Definite integral of a nonnegative integer power', '∫ axⁿ dx from L to U = a(Uⁿ⁺¹ − Lⁿ⁺¹) / (n + 1)',
+          ['Coefficient a', 'Exponent n', 'Lower bound L', 'Upper bound U'], (a, n, lower, upper) => {
+            if (!Number.isSafeInteger(n) || n < 0 || n === Number.MAX_SAFE_INTEGER) throw new Error('Enter a nonnegative whole-number exponent within range.');
+            return a * (upper ** (n + 1) - lower ** (n + 1)) / (n + 1);
+          }]
+      ]
+    };
+
+    function bindEquationForm(form, equation, inputs, output) {
+      let solve;
+
+      form.addEventListener('input', () => { output.textContent = ''; });
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        try {
+          const values = Array.from(inputs.querySelectorAll('input'), input => realNumber(input.valueAsNumber));
+          const result = solve(...values);
+          output.textContent = typeof result === 'number' ? readable(result) : result;
+        } catch (error) {
+          output.textContent = error.message;
+        }
+      });
+
+      return ([, expression, fields, calculate]) => {
+        solve = calculate;
+        equation.textContent = expression;
+        inputs.replaceChildren();
+        output.textContent = '';
+        fields.forEach((field, index) => {
+          const input = document.createElement('input');
+          input.id = form.id + '-quantity-' + index;
+          input.type = 'number';
+          input.step = 'any';
+          input.required = true;
+          const label = document.createElement('label');
+          label.htmlFor = input.id;
+          label.textContent = field;
+          inputs.append(label, input);
+        });
+      };
+    }
+
+    const formulaChoice = document.querySelector('#formula-choice');
+    const showFormula = bindEquationForm(
+      document.querySelector('#formula-form'),
+      document.querySelector('#equation'),
+      document.querySelector('#formula-inputs'),
+      document.querySelector('#formula-result')
+    );
+    const catalog = [];
+    for (const [category, entries] of Object.entries(formulas)) {
+      const group = document.createElement('optgroup');
+      group.label = category;
+      for (const entry of entries) {
+        const option = document.createElement('option');
+        option.value = catalog.length;
+        option.textContent = entry[0];
+        catalog.push(entry);
+        group.append(option);
+      }
+      formulaChoice.append(group);
+    }
+
+    formulaChoice.addEventListener('change', () => showFormula(catalog[formulaChoice.value]));
+    formulaChoice.value = '0';
+    showFormula(catalog[formulaChoice.value]);
+
+    const electronics = [
+      ['Ohm’s law — voltage', 'V = IR', ['Current (A)', 'Resistance (Ω)'], (i, r) => i * r],
+      ['Ohm’s law — current', 'I = V / R', ['Voltage (V)', 'Resistance (Ω)'], (v, r) => v / r],
+      ['Ohm’s law — resistance', 'R = V / I', ['Voltage (V)', 'Current (A)'], (v, i) => v / i],
+      ['Electrical power', 'P = VI', ['Voltage (V)', 'Current (A)'], (v, i) => v * i],
+    ];
+    const radioEquations = new Map([
+      ['decibels', ['Power ratio in decibels', 'dB = 10 log₁₀(P₂ / P₁)', ['Reference power P₁ (W)', 'Measured power P₂ (W)'], (p1, p2) => {
+        if (p1 <= 0 || p2 <= 0) throw new Error('Enter two positive power values.');
+        return 10 * (Math.log10(p2) - Math.log10(p1));
+      }]],
+    ]);
+    const radioChoice = document.querySelector('#radio-tool');
+    const radioElectronics = document.querySelector('#radio-electronics');
+    for (const [index, entry] of electronics.entries()) {
+      const option = document.createElement('option');
+      option.value = 'electronics-' + index;
+      option.textContent = entry[0];
+      radioElectronics.append(option);
+      radioEquations.set(option.value, entry);
+    }
+
+    const radioPanels = document.querySelectorAll('[data-radio-tool]');
+    const radioEquationPanel = document.querySelector('#radio-equation-panel');
+    const decibelNote = document.querySelector('#decibel-note');
+    const showRadioEquation = bindEquationForm(
+      document.querySelector('#radio-equation-form'),
+      document.querySelector('#radio-equation'),
+      document.querySelector('#radio-equation-inputs'),
+      document.querySelector('#radio-equation-result')
+    );
+    function showRadioTool() {
+      const selected = radioChoice.value;
+      radioPanels.forEach(panel => { panel.hidden = panel.dataset.radioTool !== selected; });
+      const entry = radioEquations.get(selected);
+      radioEquationPanel.hidden = !entry;
+      decibelNote.hidden = selected !== 'decibels';
+      if (entry) showRadioEquation(entry);
+    }
+
+    radioChoice.addEventListener('change', showRadioTool);
+    showRadioTool();
+  </script>
+</body>
+</html>
