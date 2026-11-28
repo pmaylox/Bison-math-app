@@ -49,6 +49,7 @@
     .feedline-bar { display: flex; overflow: hidden; height: 1.25rem; border-radius: .5rem; background: #e97979; }
     .feedline-bar span { background: #55c993; }
     .feedline-legend { display: flex; justify-content: space-between; gap: .5rem; }
+    #radio-equation-result, #impedance-match { white-space: pre-line; }
     #radio-tool { margin-bottom: 1rem; }
     #lengths tr[data-selected] { background: #233a3c; }
   </style>
@@ -68,8 +69,13 @@
           <option value="wavelength">Wavelength and frequency</option>
           <option value="decibels">Power ratio in decibels</option>
           <option value="gain">Antenna gain (dBi and dBd)</option>
-          <option value="impedance">Antenna feed-point impedance</option>
+          <option value="impedance">Antenna feed-point impedance and SWR</option>
           <option value="feedline">Feedline loss</option>
+          <option value="radiated-power">ERP and EIRP</option>
+          <option value="watts-to-dbm">Watts to dBm</option>
+          <option value="dbm-to-watts">dBm to watts</option>
+          <option value="path-loss">Free-space path loss</option>
+          <option value="link-budget">Free-space link budget</option>
         </optgroup>
         <optgroup label="Electronics" id="radio-electronics"></optgroup>
       </select>
@@ -134,6 +140,7 @@
           <button type="submit">Calculate</button>
           <output id="radio-equation-result" aria-live="polite"></output>
         </form>
+        <p class="note" id="free-space-note" hidden>Free-space estimates assume an unobstructed path and omit terrain, buildings, and other propagation losses.</p>
         <p class="note" id="decibel-note">P<sub>1</sub> is the reference power and P<sub>2</sub> is the measured power. Use positive values in the same units.</p>
       </section>
       <section class="panel" data-radio-tool="gain" aria-labelledby="antenna-gain" hidden>
@@ -158,7 +165,7 @@
         <p class="note">For example, 3 dBd is about 5.15 dBi.</p>
       </section>
       <section class="panel" data-radio-tool="impedance" aria-labelledby="impedance-heading" hidden>
-        <h2 id="impedance-heading">Antenna feed-point impedance</h2>
+        <h2 id="impedance-heading">Antenna feed-point impedance and SWR</h2>
         <p class="formula">Z = R + jX<br>
           |Z| = &radic;(R<sup>2</sup> + X<sup>2</sup>)</p>
         <p class="note">R is resistance and X is reactance, both in ohms (&Omega;). The symbol j denotes the imaginary unit. Positive X is inductive and negative X is capacitive.</p>
@@ -167,12 +174,24 @@
           <input id="impedance-resistance" type="number" min="0" step="any" inputmode="decimal" required>
           <label for="impedance-reactance">Reactance X (&Omega;)</label>
           <input id="impedance-reactance" type="number" step="any" inputmode="decimal" required>
-          <button type="submit">Calculate impedance</button>
+          <label for="impedance-line">Feedline impedance (&Omega;)</label>
+          <select id="impedance-line">
+            <option value="50">50 &Omega;</option>
+            <option value="75">75 &Omega;</option>
+          </select>
+          <label for="impedance-forward">Forward power at the feed point (W, optional)</label>
+          <input id="impedance-forward" type="number" min="0" step="any" inputmode="decimal">
+          <button type="submit">Calculate impedance and match</button>
           <div aria-live="polite">
             <output id="impedance-complex" for="impedance-resistance impedance-reactance"></output>
             <output id="impedance-magnitude" for="impedance-resistance impedance-reactance"></output>
+            <output id="impedance-match" for="impedance-resistance impedance-reactance impedance-line impedance-forward"></output>
           </div>
         </form>
+        <p class="formula">&Gamma; = (Z &minus; Z<sub>0</sub>) / (Z + Z<sub>0</sub>)<br>
+          SWR = (1 + |&Gamma;|) / (1 &minus; |&Gamma;|)<br>
+          Return loss = &minus;20 log<sub>10</sub>|&Gamma;|<br>
+          Reflected power fraction = |&Gamma;|<sup>2</sup></p>
         <p class="note">For example, 40 + j30 &Omega; has a magnitude of 50 &Omega;. To match 50 &Omega; coax at the operating frequency, the antenna feed-point impedance must be 50 + j0 &Omega;.</p>
       </section>
       <section class="panel" data-radio-tool="feedline" aria-labelledby="feedline-heading" hidden>
@@ -383,10 +402,30 @@
     const reactance = document.querySelector('#impedance-reactance');
     const complexImpedance = document.querySelector('#impedance-complex');
     const impedanceMagnitude = document.querySelector('#impedance-magnitude');
+    const lineImpedance = document.querySelector('#impedance-line');
+    const forwardPower = document.querySelector('#impedance-forward');
+    const impedanceMatch = document.querySelector('#impedance-match');
+
+    function describeAntennaMatch(r, x, line, forward) {
+      const scale = Math.max(r, Math.abs(x), line);
+      const normalizedR = r / scale;
+      const normalizedX = x / scale;
+      const normalizedLine = line / scale;
+      const denominator = Math.hypot(normalizedR + normalizedLine, normalizedX);
+      const reflection = Math.min(1, Math.hypot(normalizedR - normalizedLine, normalizedX) / denominator);
+      const reflectedFraction = reflection ** 2;
+      const acceptedFraction = 4 * (normalizedR / denominator) * (normalizedLine / denominator);
+      const swr = acceptedFraction === 0 ? 'Infinite' : readable((1 + reflection) ** 2 / acceptedFraction) + ':1';
+      const returnLoss = reflection === 0 ? 'Infinite (perfect match)' : readable(-20 * Math.log10(reflection)) + ' dB';
+      const reflected = readable(100 * reflectedFraction) + '%';
+      const reflectedWatts = forward === undefined ? '' : ' (' + readable(forward * reflectedFraction) + ' W)';
+      return ['SWR = ' + swr, 'Return loss = ' + returnLoss, 'Reflected power = ' + reflected + reflectedWatts].join('\n');
+    }
 
     impedanceForm.addEventListener('input', () => {
       complexImpedance.textContent = '';
       impedanceMagnitude.textContent = '';
+      impedanceMatch.textContent = '';
     });
     impedanceForm.addEventListener('submit', event => {
       event.preventDefault();
@@ -395,12 +434,17 @@
         const x = realNumber(reactance.valueAsNumber);
         if (r < 0) throw new Error('Enter a nonnegative resistance.');
         const magnitude = readable(Math.hypot(r, x));
+        const forward = forwardPower.value === '' ? undefined : realNumber(forwardPower.valueAsNumber);
+        if (forward !== undefined && forward < 0) throw new Error('Enter nonnegative forward power.');
+        const match = describeAntennaMatch(r, x, Number(lineImpedance.value), forward);
         const sign = x < 0 ? ' − ' : ' + ';
         complexImpedance.textContent = 'Z = ' + readable(r) + sign + 'j' + readable(Math.abs(x)) + ' Ω';
         impedanceMagnitude.textContent = '|Z| = ' + magnitude + ' Ω';
+        impedanceMatch.textContent = match;
       } catch (error) {
         complexImpedance.textContent = error.message;
         impedanceMagnitude.textContent = '';
+        impedanceMatch.textContent = '';
       }
     });
 
@@ -793,7 +837,50 @@
       ['Ohm’s law — resistance', 'R = V / I', ['Voltage (V)', 'Current (A)'], (v, i) => v / i],
       ['Electrical power', 'P = VI', ['Voltage (V)', 'Current (A)'], (v, i) => v * i],
     ];
+    function wattsToDbm(watts) {
+      if (watts <= 0) throw new Error('Enter power greater than zero watts.');
+      return 30 + 10 * Math.log10(watts);
+    }
+
+    function dbmToWatts(dbm) {
+      const watts = 10 ** ((dbm - 30) / 10);
+      if (!Number.isFinite(watts) || watts === 0) throw new Error('Power is outside the calculation range.');
+      return watts;
+    }
+
+    function freeSpaceLoss(frequency, distance) {
+      if (frequency <= 0 || distance <= 0) throw new Error('Enter positive frequency and distance.');
+      return 20 * (Math.log10(4 * Math.PI * 1e9 / 299792458) + Math.log10(frequency) + Math.log10(distance));
+    }
+
     const radioEquations = new Map([
+      ['radiated-power', ['ERP and EIRP', 'EIRP (dBm) = TX (dBm) + gain (dBi) - feedline loss (dB). ERP (dBm) = EIRP (dBm) - 2.15.',
+        ['Transmitter power (W)', 'Total transmit feedline loss (dB)', 'Transmit antenna gain (dBi)'], (power, loss, gain) => {
+          if (loss < 0) throw new Error('Enter a nonnegative feedline loss.');
+          const eirp = wattsToDbm(power) + gain - loss;
+          const erp = eirp - 2.15;
+          return [
+            'ERP = ' + readable(dbmToWatts(erp)) + ' W (' + readable(erp) + ' dBm)',
+            'EIRP = ' + readable(dbmToWatts(eirp)) + ' W (' + readable(eirp) + ' dBm)'
+          ].join('\n');
+        }]],
+      ['watts-to-dbm', ['Watts to dBm', 'dBm = 30 + 10 log10(P in watts)', ['Power (W)'],
+        watts => readable(wattsToDbm(watts)) + ' dBm']],
+      ['dbm-to-watts', ['dBm to watts', 'W = 10^((dBm - 30) / 10)', ['Power (dBm)'],
+        dbm => readable(dbmToWatts(dbm)) + ' W']],
+      ['path-loss', ['Free-space path loss', 'FSPL (dB) = 32.45 + 20 log10(f in MHz) + 20 log10(d in km)',
+        ['Frequency (MHz)', 'Distance (km)'], (frequency, distance) => readable(freeSpaceLoss(frequency, distance)) + ' dB']],
+      ['link-budget', ['Free-space link budget', 'RX (dBm) = TX (dBm) + TX gain + RX gain - TX line loss - RX line loss - free-space path loss.',
+        ['Transmitter power (W)', 'Frequency (MHz)', 'Distance (km)', 'Transmit antenna gain (dBi)', 'Receive antenna gain (dBi)',
+          'Transmit feedline loss (dB)', 'Receive feedline loss (dB)'], (power, frequency, distance, txGain, rxGain, txLoss, rxLoss) => {
+          if (txLoss < 0 || rxLoss < 0) throw new Error('Enter nonnegative feedline losses.');
+          const pathLoss = freeSpaceLoss(frequency, distance);
+          const received = wattsToDbm(power) + txGain + rxGain - txLoss - rxLoss - pathLoss;
+          return [
+            'Free-space path loss = ' + readable(pathLoss) + ' dB',
+            'Estimated received power = ' + readable(received) + ' dBm'
+          ].join('\n');
+        }]],
       ['decibels', ['Power ratio in decibels', 'dB = 10 log₁₀(P₂ / P₁)', ['Reference power P₁ (W)', 'Measured power P₂ (W)'], (p1, p2) => {
         if (p1 <= 0 || p2 <= 0) throw new Error('Enter two positive power values.');
         return 10 * (Math.log10(p2) - Math.log10(p1));
@@ -812,6 +899,7 @@
     const radioPanels = document.querySelectorAll('[data-radio-tool]');
     const radioEquationPanel = document.querySelector('#radio-equation-panel');
     const decibelNote = document.querySelector('#decibel-note');
+    const freeSpaceNote = document.querySelector('#free-space-note');
     const showRadioEquation = bindEquationForm(
       document.querySelector('#radio-equation-form'),
       document.querySelector('#radio-equation'),
@@ -824,6 +912,7 @@
       const entry = radioEquations.get(selected);
       radioEquationPanel.hidden = !entry;
       decibelNote.hidden = selected !== 'decibels';
+      freeSpaceNote.hidden = selected !== 'path-loss' && selected !== 'link-budget';
       if (entry) showRadioEquation(entry);
     }
 
