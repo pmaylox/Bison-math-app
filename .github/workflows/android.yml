@@ -14,8 +14,35 @@ jobs:
         with:
           gradle-version: '8.9'
       - run: gradle assembleDebug
-      - run: cp app/build/outputs/apk/debug/app-debug.apk BisonCalc_Alpha_0.1.0_Build_1.apk
+      - name: Verify packaged calculator page
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import re
+
+          expected = Path("app/src/main/assets/index.html").read_bytes()
+          with ZipFile("app/build/outputs/apk/debug/app-debug.apk") as apk:
+              page = apk.read("assets/index.html")
+          if page != expected:
+              raise SystemExit("The APK calculator page differs from the Android source.")
+          html = page.decode("utf-8")
+          dropdown = re.search(r'<select id="radio-tool">(.*?)</select>', html, re.S)
+          required = {"wavelength", "decibels", "gain", "impedance", "feedline",
+                      "radiated-power", "watts-to-dbm", "dbm-to-watts", "path-loss", "link-budget"}
+          actual = set(re.findall(r'<option value="([^"]+)">', dropdown.group(1)))
+          if missing := required - actual:
+              raise SystemExit(f"Missing HAM/GMRS options: {sorted(missing)}")
+          for marker in ("SWR =", "Return loss =", "Reflected power =", "electronics.entries()",
+                         "Ohm’s law", "Electrical power", "data-view=\"scientific\"", "data-view=\"formulas\""):
+              if marker not in html:
+                  raise SystemExit(f"Missing calculator content: {marker}")
+          print("Verified APK asset and all HAM/GMRS calculator entries.")
+          PY
+      - run: cp app/build/outputs/apk/debug/app-debug.apk BisonCalc_HAM-GMRS_v7_0.1.7.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: BisonCalc_Alpha_0.1.0_Build_1
-          path: BisonCalc_Alpha_0.1.0_Build_1.apk
+          name: BisonCalc_HAM-GMRS_v7_Android
+          path: BisonCalc_HAM-GMRS_v7_0.1.7.apk
