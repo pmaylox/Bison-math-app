@@ -862,7 +862,9 @@
       ['Ohm’s law — voltage', 'V = IR', ['Current (A)', 'Resistance (Ω)'], (i, r) => i * r],
       ['Ohm’s law — current', 'I = V / R', ['Voltage (V)', 'Resistance (Ω)'], (v, r) => v / r],
       ['Ohm’s law — resistance', 'R = V / I', ['Voltage (V)', 'Current (A)'], (v, i) => v / i],
-      ['Electrical power', 'P = VI', ['Voltage (V)', 'Current (A)'], (v, i) => v * i],
+      ['Electrical power — power', 'P = VI', ['Voltage (V)', 'Current (A)'], (v, i) => v * i],
+      ['Electrical power — voltage', 'V = P / I', ['Power (W)', 'Current (A)'], (p, i) => p / i],
+      ['Electrical power — current', 'I = P / V', ['Power (W)', 'Voltage (V)'], (p, v) => p / v],
     ];
     function wattsToDbm(watts) {
       if (watts <= 0) throw new Error('Enter power greater than zero watts.');
