@@ -45,6 +45,7 @@
     #feedline-length { padding: 0; accent-color: #9ce5cb; }
     #feedline-distance { display: block; margin-bottom: .5rem; }
     .feedline-results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1.25rem; }
+    #swr-power-results[hidden] { display: none; }
     .feedline-results output { margin-top: .3rem; font-weight: 700; }
     .feedline-bar { display: flex; overflow: hidden; height: 1.25rem; border-radius: .5rem; background: #e97979; }
     .feedline-bar span { background: #55c993; }
@@ -67,6 +68,7 @@
       <select id="radio-tool">
         <optgroup label="Radio and antennas">
           <option value="wavelength">Wavelength and frequency</option>
+          <option value="swr-power">SWR Power Calculator</option>
           <option value="swr">Interactive SWR calculator</option>
           <option value="decibels">Power ratio in decibels</option>
           <option value="gain">Antenna gain (dBi and dBd)</option>
@@ -134,6 +136,23 @@
         <noscript>Enable JavaScript in your browser to calculate wavelengths.</noscript>
         <p class="note">These are theoretical free-space lengths. Actual antenna elements may need different lengths because of their materials, construction, and surroundings. Measure and tune the finished antenna.</p>
       </section>
+      <section class="panel" data-radio-tool="swr-power" aria-labelledby="swr-power-heading" hidden>
+        <h2 id="swr-power-heading">SWR Power Calculator</h2>
+        <p class="formula">Reflected fraction = ((SWR − 1) / (SWR + 1))²</p>
+        <form id="swr-power-form">
+          <label for="swr-forward">Forward power (watts)</label>
+          <input id="swr-forward" type="number" min="0" step="any" inputmode="decimal" value="5" required>
+          <label for="swr-ratio">Standing Wave Ratio (SWR)</label>
+          <input id="swr-ratio" type="number" min="1" step="any" inputmode="decimal" value="1.5" required>
+          <button type="reset">Reset calculator</button>
+          <div id="swr-power-results" class="feedline-results" aria-live="polite">
+            <div>Accepted power<output id="swr-accepted"></output></div>
+            <div>Reflected power<output id="swr-reflected"></output></div>
+          </div>
+          <p id="swr-power-status" class="note" role="status" hidden></p>
+        </form>
+      </section>
+
       <section class="panel" id="radio-equation-panel" aria-label="Radio and electronics equation" hidden>
         <form id="radio-equation-form">
           <p class="formula" id="radio-equation"></p>
@@ -899,6 +918,39 @@
         return 10 * (Math.log10(p2) - Math.log10(p1));
       }]],
     ]);
+    const swrPowerForm = document.querySelector('#swr-power-form');
+    const swrForward = document.querySelector('#swr-forward');
+    const swrRatio = document.querySelector('#swr-ratio');
+    const swrPowerResults = document.querySelector('#swr-power-results');
+    const swrAccepted = document.querySelector('#swr-accepted');
+    const swrReflected = document.querySelector('#swr-reflected');
+    const swrStatus = document.querySelector('#swr-power-status');
+
+    function updateSwrPower() {
+      const forward = swrForward.valueAsNumber;
+      const ratio = swrRatio.valueAsNumber;
+      const valid = Number.isFinite(forward) && forward >= 0 && Number.isFinite(ratio) && ratio >= 1;
+      swrPowerResults.hidden = !valid;
+      swrStatus.hidden = valid;
+      swrStatus.textContent = valid ? '' : 'Enter nonnegative forward power and an SWR of at least 1.';
+      if (!valid) {
+        swrAccepted.textContent = '';
+        swrReflected.textContent = '';
+        return;
+      }
+
+      const reflection = (ratio - 1) / (ratio + 1);
+      const reflected = reflection ** 2;
+      const accepted = (4 / (ratio + 1)) * (ratio / (ratio + 1));
+      swrAccepted.textContent = (forward * accepted).toFixed(2) + ' W (' + (100 * accepted).toFixed(1) + '%)';
+      swrReflected.textContent = (forward * reflected).toFixed(2) + ' W (' + (100 * reflected).toFixed(1) + '%)';
+    }
+
+    swrPowerForm.addEventListener('input', updateSwrPower);
+    swrPowerForm.addEventListener('submit', event => event.preventDefault());
+    swrPowerForm.addEventListener('reset', () => setTimeout(updateSwrPower, 0));
+    updateSwrPower();
+
     const radioChoice = document.querySelector('#radio-tool');
     const radioElectronics = document.querySelector('#radio-electronics');
     for (const [index, entry] of electronics.entries()) {

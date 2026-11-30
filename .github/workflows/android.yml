@@ -30,7 +30,7 @@ jobs:
               raise SystemExit("The APK calculator page differs from the Android source.")
           html = page.decode("utf-8")
           dropdown = re.search(r'<select id="radio-tool">(.*?)</select>', html, re.S)
-          required = {"wavelength", "swr", "decibels", "gain", "impedance", "feedline",
+          required = {"wavelength", "swr", "swr-power", "decibels", "gain", "impedance", "feedline",
                       "radiated-power", "watts-to-dbm", "dbm-to-watts", "path-loss", "link-budget"}
           actual = set(re.findall(r'<option value="([^"]+)">', dropdown.group(1)))
           if missing := required - actual:
@@ -41,8 +41,8 @@ jobs:
                   raise SystemExit(f"Missing calculator content: {marker}")
           print("Verified APK asset and all HAM/GMRS calculator entries.")
           PY
-      - run: cp app/build/outputs/apk/debug/app-debug.apk BisonCalc_HAM-GMRS_v8_0.1.8.apk
+      - run: cp app/build/outputs/apk/debug/app-debug.apk BisonCalc_HAM-GMRS_v9_0.1.9.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: BisonCalc_HAM-GMRS_v8_Android
-          path: BisonCalc_HAM-GMRS_v8_0.1.8.apk
+          name: BisonCalc_HAM-GMRS_v9_Android
+          path: BisonCalc_HAM-GMRS_v9_0.1.9.apk
