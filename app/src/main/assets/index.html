@@ -80,7 +80,9 @@
           <option value="path-loss">Free-space path loss</option>
           <option value="link-budget">Free-space link budget</option>
         </optgroup>
-        <optgroup label="Electronics" id="radio-electronics"></optgroup>
+        <optgroup label="Electronics">
+          <option value="electrical">Electrical</option>
+        </optgroup>
       </select>
       <section class="panel" data-radio-tool="wavelength" aria-label="Wavelength calculator">
         <div class="wave-controls">
@@ -155,6 +157,10 @@
       </section>
 
       <section class="panel" id="radio-equation-panel" aria-label="Radio and electronics equation" hidden>
+        <div id="electrical-controls" hidden>
+          <label for="electrical-solve">Solve for</label>
+          <select id="electrical-solve"></select>
+        </div>
         <form id="radio-equation-form">
           <p class="formula" id="radio-equation"></p>
           <div id="radio-equation-inputs"></div>
@@ -954,17 +960,17 @@
     updateSwrPower();
 
     const radioChoice = document.querySelector('#radio-tool');
-    const radioElectronics = document.querySelector('#radio-electronics');
+    const radioElectronics = document.querySelector('#electrical-solve');
     for (const [index, entry] of electronics.entries()) {
       const option = document.createElement('option');
-      option.value = 'electronics-' + index;
+      option.value = index;
       option.textContent = entry[0];
       radioElectronics.append(option);
-      radioEquations.set(option.value, entry);
     }
 
     const radioPanels = document.querySelectorAll('[data-radio-tool]');
     const radioEquationPanel = document.querySelector('#radio-equation-panel');
+    const electricalControls = document.querySelector('#electrical-controls');
     const decibelNote = document.querySelector('#decibel-note');
     const freeSpaceNote = document.querySelector('#free-space-note');
     const showRadioEquation = bindEquationForm(
@@ -976,7 +982,9 @@
     function showRadioTool() {
       const selected = radioChoice.value;
       radioPanels.forEach(panel => { panel.hidden = panel.dataset.radioTool !== selected; });
-      const entry = radioEquations.get(selected);
+      const electrical = selected === 'electrical';
+      electricalControls.hidden = !electrical;
+      const entry = electrical ? electronics[radioElectronics.value] : radioEquations.get(selected);
       radioEquationPanel.hidden = !entry;
       decibelNote.hidden = selected !== 'decibels';
       freeSpaceNote.hidden = selected !== 'path-loss' && selected !== 'link-budget';
@@ -984,6 +992,7 @@
     }
 
     radioChoice.addEventListener('change', showRadioTool);
+    radioElectronics.addEventListener('change', showRadioTool);
     showRadioTool();
   </script>
 </body>
