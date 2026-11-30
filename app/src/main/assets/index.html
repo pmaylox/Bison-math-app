@@ -82,6 +82,7 @@
         </optgroup>
         <optgroup label="Electronics">
           <option value="electrical">Electrical</option>
+          <option value="power-units">Power Unit Converter</option>
         </optgroup>
       </select>
       <section class="panel" data-radio-tool="wavelength" aria-label="Wavelength calculator">
@@ -154,6 +155,25 @@
           </div>
           <p id="swr-power-status" class="note" role="status" hidden></p>
         </form>
+      </section>
+
+      <section class="panel" data-radio-tool="power-units" aria-labelledby="power-units-heading" hidden>
+        <h2 id="power-units-heading">Power Unit Converter</h2>
+        <div class="wave-controls">
+          <div>
+            <label for="power-units-value">Power</label>
+            <input id="power-units-value" type="number" min="0" step="any" inputmode="decimal" value="500">
+          </div>
+          <div>
+            <label for="power-units-source">Unit</label>
+            <select id="power-units-source">
+              <option value="mW">mW</option>
+              <option value="W">W</option>
+              <option value="kW">kW</option>
+            </select>
+          </div>
+        </div>
+        <output id="power-units-result" for="power-units-value power-units-source" aria-live="polite"></output>
       </section>
 
       <section class="panel" id="radio-equation-panel" aria-label="Radio and electronics equation" hidden>
@@ -960,6 +980,29 @@
     swrPowerForm.addEventListener('submit', event => event.preventDefault());
     swrPowerForm.addEventListener('reset', () => setTimeout(updateSwrPower, 0));
     updateSwrPower();
+
+    const powerValue = document.querySelector('#power-units-value');
+    const powerSource = document.querySelector('#power-units-source');
+    const powerResult = document.querySelector('#power-units-result');
+    const powerExponents = { mW: -3, W: 0, kW: 3 };
+
+    function updatePowerUnits() {
+      const value = powerValue.valueAsNumber;
+      if (!Number.isFinite(value) || value < 0) {
+        powerResult.textContent = 'Enter nonnegative power.';
+        return;
+      }
+
+      const sourceExponent = powerExponents[powerSource.value];
+      powerResult.textContent = Object.entries(powerExponents).map(([unit, exponent]) => {
+        const converted = value * 10 ** (sourceExponent - exponent);
+        return (Number.isFinite(converted) ? readable(converted) : 'Out of range') + ' ' + unit;
+      }).join(' · ');
+    }
+
+    powerValue.addEventListener('input', updatePowerUnits);
+    powerSource.addEventListener('change', updatePowerUnits);
+    updatePowerUnits();
 
     const radioChoice = document.querySelector('#radio-tool');
     const radioElectronics = document.querySelector('#electrical-solve');
