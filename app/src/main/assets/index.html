@@ -67,6 +67,7 @@
       <select id="radio-tool">
         <optgroup label="Radio and antennas">
           <option value="wavelength">Wavelength and frequency</option>
+          <option value="swr">Interactive SWR calculator</option>
           <option value="decibels">Power ratio in decibels</option>
           <option value="gain">Antenna gain (dBi and dBd)</option>
           <option value="impedance">Antenna feed-point impedance and SWR</option>
@@ -854,6 +855,18 @@
     }
 
     const radioEquations = new Map([
+      ['swr', ['Interactive SWR calculator', 'SWR = (1 + √(P_ref / P_fwd)) / (1 − √(P_ref / P_fwd))', ['Forward power (W)', 'Reflected power (W)'], (forward, reflected) => {
+        if (forward <= 0) throw new Error('Enter forward power greater than zero.');
+        if (reflected < 0 || reflected > forward) {
+          throw new Error('Reflected power must be between zero and forward power.');
+        }
+
+        const reflectedFraction = reflected / forward;
+        const reflection = Math.sqrt(reflectedFraction);
+        const swr = reflected === forward ? 'Infinite' : readable((1 + reflection) ** 2 / ((forward - reflected) / forward)) + ':1';
+        const returnLoss = reflected === 0 ? 'Infinite (perfect match)' : readable(10 * (Math.log10(forward) - Math.log10(reflected))) + ' dB';
+        return ['SWR = ' + swr, 'Return loss = ' + returnLoss, 'Reflected power = ' + readable(reflectedFraction * 100) + '%'].join('\n');
+      }]],
       ['radiated-power', ['ERP and EIRP', 'EIRP (dBm) = TX (dBm) + gain (dBi) - feedline loss (dB). ERP (dBm) = EIRP (dBm) - 2.15.',
         ['Transmitter power (W)', 'Total transmit feedline loss (dB)', 'Transmit antenna gain (dBi)'], (power, loss, gain) => {
           if (loss < 0) throw new Error('Enter a nonnegative feedline loss.');
