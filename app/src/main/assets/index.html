@@ -143,7 +143,8 @@
           <label for="swr-forward">Forward power (watts)</label>
           <input id="swr-forward" type="number" min="0" step="any" inputmode="decimal" value="5" required>
           <label for="swr-ratio">Standing Wave Ratio (SWR)</label>
-          <input id="swr-ratio" type="number" min="1" step="any" inputmode="decimal" value="1.5" required>
+          <input id="swr-ratio" type="text" value="1.5" placeholder="1.5 or 1.5:1" aria-describedby="swr-ratio-hint" required>
+          <p id="swr-ratio-hint" class="note">Enter SWR as a number or a ratio, such as 1.5 or 1.5:1.</p>
           <button type="reset">Reset calculator</button>
           <div id="swr-power-results" class="feedline-results" aria-live="polite">
             <div>Accepted power<output id="swr-accepted"></output></div>
@@ -928,11 +929,12 @@
 
     function updateSwrPower() {
       const forward = swrForward.valueAsNumber;
-      const ratio = swrRatio.valueAsNumber;
+      const match = swrRatio.value.trim().match(/^((?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)(?:\s*:\s*1(?:\.0+)?)?$/i);
+      const ratio = match ? Number(match[1]) : NaN;
       const valid = Number.isFinite(forward) && forward >= 0 && Number.isFinite(ratio) && ratio >= 1;
       swrPowerResults.hidden = !valid;
       swrStatus.hidden = valid;
-      swrStatus.textContent = valid ? '' : 'Enter nonnegative forward power and an SWR of at least 1.';
+      swrStatus.textContent = valid ? '' : 'Enter nonnegative forward power and an SWR of at least 1, such as 1.5 or 1.5:1.';
       if (!valid) {
         swrAccepted.textContent = '';
         swrReflected.textContent = '';
