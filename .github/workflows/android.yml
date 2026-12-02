@@ -22,6 +22,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Embed approved BisonCalc launcher artwork
+        run: |
+          mkdir -p app/src/main/res/drawable-nodpi
+          echo '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4KCw0LCQ4NDA0QDw4RFiQXFhQUFiwgIRokNC43NjMuMjI6QVNGOj1OPjIySGJJTlZYXV5dOEVmbWVabFNbXVn/2wBDAQ8QEBYTFioXFypZOzI7WVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVn/wAARCAAwADADASIAAhEBAxEB/8QAGgAAAwADAQAAAAAAAAAAAAAABAUGAQIDAP/EACsQAAIBAwQABQQDAQEAAAAAAAECAwQREgAFITEGE0FRYRQicZEyocGx4f/EABkBAQACAwAAAAAAAAAAAAAAAAIAAwEEBf/EACARAAIBAwQDAAAAAAAAAAAAAAECAAMREhMhIkExgZH/2gAMAwEAAhEDEQA/ANfFXiipnqqimopWhpoOCycGRuu9L59nr4hcbhJI1ibDg3Cqff3YD/Nco9tkqIgy2++xJP5vp8m21s8Mk7Vq4n+aAjkm1yRbnofrWk1dFPIzoNRcAY7SeG2byZDGHkzvaxmsTyAT+ASBoapSspMPqat0MlvLxfINcXHIPXI1SJR1pcWrCWU8Fmtb4666460LVbTUh1LTIcQAAHHoLC3HHAGlrIRtaEU6gNiT9iMpXLGXNTIrKRx5nFrXvfVH4W8TVFLVwUlbOZ6eY4ZE3MbXt37aXvt89/5G1iLZcH+tApR4FxZgYvu6+dMN3MlOjf3NojKqNNMzvDEpYJlwfYfvWId6eO3m4yEkFRgBiOej/nxo8UM8+1Y06gO4BIZ7ZDv/ALpRS7RX1kTusIQR3uJDib/GirIw5StyyttGFPuBmlIkmJBOXHHOiZq1MsMrqoADDu2pQGTO6Enm110dDDXVwzpInmx+1ivpqNTHmRaso23CFITnEshY2sAOvzpbWCZZiYpWELWurNew9tD/AEVb9WlBJhHKy+YpJvfs20TRLntlR5jOk0bnJCOuP/NEHAR3yYQ/b6tYoArvhjxzzzr029O0VRZoSgdYsCTkwYHm2ifFPhyppKuWro42kppDkcO0PqD8fOptGZZAzRo1jyGbv+9V6IViWEsADi6mFUVYlDTPSKkDKzkMGY+YSwAJHHGu201K7XTEQmNvMmCMjN9/tlb21ygnhaoTz6eBIzYMVN8R72vzrNS8ENS4pkgqY+MXb7PT2vpkKQQe4dM3hJ3LOqjrCsRkzaBUubqB69d8/rWtROSZmjK3qLZKBxxxf86XXLOWwjBJuArdfHeqXwx4cqKqsiq6tGWmjOQzFsz6AfHzoinkQFjKqgyYz//Z' | base64 -d > app/src/main/res/drawable-nodpi/bison_approved.jpg
+          sed -i 's|@drawable/bison"|@drawable/bison_approved"|' app/src/main/AndroidManifest.xml
       - run: gradle assembleDebug
       - name: Prepare APK
         run: |
