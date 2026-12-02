@@ -25,18 +25,18 @@ jobs:
       - run: gradle assembleDebug
       - name: Prepare APK
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk BisonCalc_v14.apk
-          test -s BisonCalc_v14.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify BisonCalc_v14.apk
+          cp app/build/outputs/apk/debug/app-debug.apk BisonCalc_v15.apk
+          test -s BisonCalc_v15.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify BisonCalc_v15.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: BisonCalc_v14
-          path: BisonCalc_v14.apk
+          name: BisonCalc_v15
+          path: BisonCalc_v15.apk
           if-no-files-found: error
       - name: Publish downloadable APK
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="v14-run-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$tag" BisonCalc_v14.apk --target "$GITHUB_SHA" --title "BisonCalc v14 (run ${GITHUB_RUN_ID})" --notes "Android debug APK for testing. Not a production-signed release." --prerelease
+          tag="v15-run-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$tag" BisonCalc_v15.apk --target "$GITHUB_SHA" --title "BisonCalc v15 (run ${GITHUB_RUN_ID})" --notes "Android debug APK for testing. Not a production-signed release." --prerelease
