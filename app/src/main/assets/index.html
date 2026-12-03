@@ -65,6 +65,7 @@ const positive=(...a)=>a.every(x=>x>0), check=(ok,msg)=>{if(!ok)throw Error(msg)
 const wave=(f,n)=>{check(f>0,'Frequency must be positive.');const m=(299.792458/n)/f;check(m>0&&[m,m*100,m/0.0254].every(Number.isFinite),'Wavelength out of range.');return length(m)};
 const db=(a,b)=>{check(positive(a,b),'Powers must be positive.');return 10*(Math.log10(a)-Math.log10(b))};
 const trig=(x,cos)=>{const a=((x%360)+360)%360;if(a%90===0)return (cos?[1,0,-1,0]:[0,1,0,-1])[a/90];return (cos?Math.cos:Math.sin)((x%360)*Math.PI/180)};
+const tangent=x=>{const a=((x%180)+180)%180;check(a!==90,'Tangent is undefined at 90° + 180°k.');return a===0?0:a===45?1:a===135?-1:Math.tan((x%180)*Math.PI/180)};
 const data={
 'HAM/GMRS':[['Interactive circuit calculator','Series: Rₜ = ΣR | Parallel: Rₜ = 1 / Σ(1/R)',[],null,'Ideal DC resistive circuits.']],
 'Radio & RF':[
@@ -72,7 +73,7 @@ const data={
 'Basic mathematics':[['Addition','a + b',['a','b'],(a,b)=>a+b],['Subtraction','a − b',['a','b'],(a,b)=>a-b],['Multiplication','a × b',['a','b'],(a,b)=>a*b],['Division','a / b',['a','b'],(a,b)=>{check(b!==0,'Cannot divide by zero.');return a/b}],['Percentage','p × x / 100',['Percent','Value'],(p,x)=>p*x/100]],
 'Algebra':[['Linear equation','ax + b = 0',['a','b'],(a,b)=>{check(a!==0,'a must be nonzero.');return -b/a}],['Quadratic roots','x = (−b ± √(b² − 4ac)) / 2a',['a','b','c'],(a,b,c)=>{check(a!==0,'a must be nonzero.');const scale=Math.max(Math.abs(a),Math.abs(b),Math.abs(c));a/=scale;b/=scale;c/=scale;check(a!==0,'Coefficients out of calculation range.');let d=b*b-4*a*c;check(d>=0,'No real roots.');const q=-0.5*(b+(b>=0?1:-1)*Math.sqrt(d));const x=q===0?0:q/a,y=q===0?0:c/q;check([x,y].every(Number.isFinite),'Roots out of range.');return `${x}, ${y}`}]],
 'Geometry':[['Circle area','A = πr²',['Radius'],r=>{check(r>=0,'Radius cannot be negative.');return Math.PI*r*r}],['Pythagorean theorem','c = √(a²+b²)',['Leg a','Leg b'],(a,b)=>{check(positive(a,b),'Legs must be positive.');return Math.hypot(a,b)}]],
-'Trigonometry':[['Sine','sin(θ)',['Angle (degrees)'],x=>trig(x,false)],['Cosine','cos(θ)',['Angle (degrees)'],x=>trig(x,true)]],
+'Trigonometry':[['Sine','sin(θ)',['Angle (degrees)'],x=>trig(x,false)],['Cosine','cos(θ)',['Angle (degrees)'],x=>trig(x,true)],['Tangent','tan(θ)',['Angle (degrees)'],tangent,'Undefined at 90° + 180°k.']],
 'Advanced mathematics':[['Power rule derivative','f′(x) = n × x^(n−1)',['Exponent n','x'],(n,x)=>{check(x>0||Number.isInteger(n),'Use x > 0 for noninteger exponents (real two-sided derivative).');check(x!==0||n>=0,'Function undefined at zero.');return n===0?0:n*x**(n-1)}],['Natural logarithm','ln(x)',['x'],x=>{check(x>0,'x must be positive.');return Math.log(x)}]],
 'Electrical & electronics':[['Ohm’s law','V = I × R',['Current (A)','Resistance (Ω)'],(i,r)=>{check(r>=0,'Resistance cannot be negative.');return i*r},'Result in volts.'],['Electrical power','P = V × I',['Voltage (V)','Current (A)'],(v,i)=>v*i,'Result in watts.']],
 'Physics & engineering':[['Force','F = ma',['Mass (kg)','Acceleration (m/s²)'],(m,a)=>{check(m>=0,'Mass cannot be negative.');return m*a},'Result in newtons.'],['Kinetic energy','E = ½mv²',['Mass (kg)','Speed (m/s)'],(m,v)=>{check(m>=0&&v>=0,'Use nonnegative values.');return .5*m*v*v},'Result in joules.']]};
@@ -214,6 +215,7 @@ case 'Quadratic roots':return [x=>p*x*x+q*x+r,'x','y',-10,10];
 case 'Circle area':return [x=>Math.PI*x*x,'Radius','Area',0,Math.max(1,p*2)];
 case 'Pythagorean theorem':return [x=>Math.hypot(p,x),'Leg b','Hypotenuse',0,Math.max(1,q*2)];
 case 'Sine':return [x=>Math.sin(x*Math.PI/180),'Degrees','sin',-360,360];
+case 'Tangent':return [x=>Math.abs(Math.cos(x*Math.PI/180))<0.04?NaN:Math.tan(x*Math.PI/180),'Degrees','tan',-180,180];
 case 'Cosine':return [x=>Math.cos(x*Math.PI/180),'Degrees','cos',-360,360];
 case 'Power rule derivative':return [x=>p===0?0:p*x**(p-1),'x','Derivative',Number.isInteger(p)?-10:0,10,x=>x**p];
 case 'Natural logarithm':return [Math.log,'x','ln(x)',0.01,Math.max(10,p*2)];
