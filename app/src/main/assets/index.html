@@ -63,6 +63,15 @@
 <script>
 const positive=(...a)=>a.every(x=>x>0), check=(ok,msg)=>{if(!ok)throw Error(msg)}, length=x=>`${x.toPrecision(7)} m | ${(x*100).toPrecision(7)} cm | ${(x/0.0254).toPrecision(7)} in`;
 const wave=(f,n)=>{check(f>0,'Frequency must be positive.');const m=(299.792458/n)/f;check(m>0&&[m,m*100,m/0.0254].every(Number.isFinite),'Wavelength out of range.');return length(m)};
+const diodeSeriesResistor = (supplyVolts, forwardVolts, currentMilliAmps) => {
+  check([supplyVolts, forwardVolts, currentMilliAmps].every(Number.isFinite), 'Enter finite values.');
+  check(forwardVolts > 0, 'Forward voltage must be greater than 0 V.');
+  check(supplyVolts > forwardVolts, 'Supply voltage must be higher than the diode forward voltage.');
+  check(currentMilliAmps > 0, 'Target forward current must be greater than 0 mA.');
+  const resistance = (supplyVolts - forwardVolts) / (currentMilliAmps / 1000);
+  check(Number.isFinite(resistance) && resistance > 0, 'Resistance is outside the supported range.');
+  return Number(resistance.toPrecision(8)) + ' Ω';
+};
 const db=(a,b)=>{check(positive(a,b),'Powers must be positive.');return 10*(Math.log10(a)-Math.log10(b))};
 const powerGain = (inputWatts, outputWatts) => {
   check([inputWatts, outputWatts].every(w => Number.isFinite(w) && w > 0),
@@ -85,7 +94,10 @@ const data={
 'Geometry':[['Circle area','A = πr²',['Radius'],r=>{check(r>=0,'Radius cannot be negative.');return Math.PI*r*r}],['Pythagorean theorem','c = √(a²+b²)',['Leg a','Leg b'],(a,b)=>{check(positive(a,b),'Legs must be positive.');return Math.hypot(a,b)}]],
 'Trigonometry':[['Sine','sin(θ)',['Angle (degrees)'],x=>trig(x,false)],['Cosine','cos(θ)',['Angle (degrees)'],x=>trig(x,true)],['Tangent','tan(θ)',['Angle (degrees)'],tangent,'Undefined at 90° + 180°k.']],
 'Advanced mathematics':[['Power rule derivative','f′(x) = n × x^(n−1)',['Exponent n','x'],(n,x)=>{check(x>0||Number.isInteger(n),'Use x > 0 for noninteger exponents (real two-sided derivative).');check(x!==0||n>=0,'Function undefined at zero.');return n===0?0:n*x**(n-1)}],['Natural logarithm','ln(x)',['x'],x=>{check(x>0,'x must be positive.');return Math.log(x)}]],
-'Electrical & electronics':[['Ohm’s law','V = I × R',['Current (A)','Resistance (Ω)'],(i,r)=>{check(r>=0,'Resistance cannot be negative.');return i*r},'Result in volts.'],['Electrical power','P = V × I',['Voltage (V)','Current (A)'],(v,i)=>v*i,'Result in watts.']],
+'Electrical & electronics':[['Ohm’s law','V = I × R',['Current (A)','Resistance (Ω)'],(i,r)=>{check(r>=0,'Resistance cannot be negative.');return i*r},'Result in volts.'],['Electrical power','P = V × I',['Voltage (V)','Current (A)'],(v,i)=>v*i,'Result in watts.'],
+  ['Diode / LED Series Resistor','R = (Vₛ − V_F) / I_F',['Supply voltage (V)','Diode forward voltage (V)','Target forward current (mA)'],diodeSeriesResistor,
+    'The calculator converts mA to A. For a real circuit, use the diode datasheet and choose the next higher standard resistor if the exact value is unavailable.']
+],
 'Physics & engineering':[['Force','F = ma',['Mass (kg)','Acceleration (m/s²)'],(m,a)=>{check(m>=0,'Mass cannot be negative.');return m*a},'Result in newtons.'],['Kinetic energy','E = ½mv²',['Mass (kg)','Speed (m/s)'],(m,v)=>{check(m>=0&&v>=0,'Use nonnegative values.');return .5*m*v*v},'Result in joules.']]};
 data['Fractions']=[...['+','-','*','/','compare','common'].map((op,i)=>[['Add fractions','Subtract fractions','Multiply fractions','Divide fractions','Compare fractions','Common denominator'][i],['a/b + c/d','a/b − c/d','a/b × c/d','a/b ÷ c/d','Compare exact values','Least common denominator'][i],['First fraction','Second fraction'],(a,b)=>Fractions.solve(op,a,b),'Enter e.g. 1/2, 1 1/2 or 0.125.']),['Simplify / convert','Exact fraction, mixed number, decimal and percent',['Number'],a=>Fractions.solve('convert',a),'Enter a fraction, mixed number or decimal.']];
 const $ = id => document.getElementById(id);
@@ -165,22 +177,23 @@ function fields() {
   const region = $('fields');
   const ohm = name === 'Ohm’s law';
   const isPowerGain = calculate === powerGain;
+  const isDiodeSeries = calculate === diodeSeriesResistor;
   $('calculate').hidden = !calculate;
-  $('formulaHint').textContent = ohm ? 'Find voltage' : isPowerGain ? 'Find gain or loss' : '';
+  $('formulaHint').textContent = ohm ? 'Find voltage' : isPowerGain ? 'Find gain or loss' : isDiodeSeries ? 'Find resistance' : '';
   region.className = calculate ? (labels.length === 2 ? 'two-fields' : '') : 'circuit-fields';
   if (!calculate) { circuit(); return; }
   $('formula').textContent = formula;
   region.replaceChildren(...labels.map((text,i) => {
     const field = document.createElement('div'), label = document.createElement('label'), input = document.createElement('input');
     const wrap = document.createElement('div');
-    const units = text.match(/^(.+) \((V|A|Ω|W|MHz|dB|dBi|dBd|kg|m\/s²|m\/s|degrees)\)$/);
+    const units = text.match(/^(.+) \((V|A|mA|Ω|W|MHz|dB|dBi|dBd|kg|m\/s²|m\/s|degrees)\)$/);
     field.className = 'field';
     wrap.className = 'input-wrap' + (units ? ' has-unit' : '');
     input.id = 'v'+i;
     input.type = currentTopic()==='Fractions'?'text':'number';
     input.step = 'any';
     input.required = true;
-    if (isPowerGain) input.inputMode = 'decimal';
+    if (isPowerGain || isDiodeSeries) input.inputMode = 'decimal';
     input.placeholder = currentTopic()==='Fractions'?'e.g. 1/2':'Enter value';
     label.htmlFor = input.id;
     label.textContent = units ? units[1] : text;
@@ -197,7 +210,8 @@ function fields() {
     return field;
   }));
   showResult(ohm ? 'Enter both values to calculate voltage.' : isPowerGain ?
-    'Enter input and output power in watts. Both must be greater than zero.' : 'Enter values to calculate.');
+    'Enter input and output power in watts. Both must be greater than zero.' : isDiodeSeries ?
+    'Type both voltages in V and the target current in mA.' : 'Enter values to calculate.');
 }
 $('topic').onchange = () => equations();
 $('eq').onchange = fields;

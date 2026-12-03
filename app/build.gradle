@@ -1,4 +1,4 @@
 plugins { id 'com.android.application' }
 android { namespace 'com.reddirtcode.bisoncalc'; compileSdk 35
- defaultConfig { applicationId 'com.reddirtcode.bisoncalc'; minSdk 26; targetSdk 34; versionCode 19; versionName '16.1' }
+ defaultConfig { applicationId 'com.reddirtcode.bisoncalc'; minSdk 26; targetSdk 34; versionCode 20; versionName '16.1' }
 }

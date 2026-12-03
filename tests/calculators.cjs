@@ -16,3 +16,10 @@ for (const [input,output] of [[0,5],[5,0],[-1,2],[1,-2],[Infinity,2],[2,NaN]]){
   assert.throws(()=>gain(input,output),/greater than 0 W/);
 }
 console.log('Power Gain placement, input labels, gain/loss, equal power, and validation passed');
+
+const diodeEntry=d['Electrical & electronics'].find(row=>row[0]==='Diode / LED Series Resistor');
+assert.deepEqual(Array.from(diodeEntry[2]),['Supply voltage (V)','Diode forward voltage (V)','Target forward current (mA)']);
+const diode=diodeEntry[3];
+for(const [vs,vf,i,want] of [[5,1.7,10,'330 Ω'],[5,2,10,'300 Ω'],[12,3,20,'450 Ω'],[3.3,2,0.5,'2600 Ω']])assert.equal(diode(vs,vf,i),want);
+for(const [vs,vf,i,reason] of [[5,5,10,/higher/],[3,4,10,/higher/],[5,0,10,/Forward voltage/],[5,-2,10,/Forward voltage/],[5,2,0,/greater than 0 mA/],[5,2,-1,/greater than 0 mA/],[5,2,Infinity,/finite/],[5,2,Number.MIN_VALUE,/outside/]])assert.throws(()=>diode(vs,vf,i),reason);
+console.log('Diode series resistor placement, mA conversion, four calculations and eight invalid inputs passed');
