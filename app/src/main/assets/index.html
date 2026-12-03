@@ -64,10 +64,20 @@
 const positive=(...a)=>a.every(x=>x>0), check=(ok,msg)=>{if(!ok)throw Error(msg)}, length=x=>`${x.toPrecision(7)} m | ${(x*100).toPrecision(7)} cm | ${(x/0.0254).toPrecision(7)} in`;
 const wave=(f,n)=>{check(f>0,'Frequency must be positive.');const m=(299.792458/n)/f;check(m>0&&[m,m*100,m/0.0254].every(Number.isFinite),'Wavelength out of range.');return length(m)};
 const db=(a,b)=>{check(positive(a,b),'Powers must be positive.');return 10*(Math.log10(a)-Math.log10(b))};
+const powerGain = (inputWatts, outputWatts) => {
+  check([inputWatts, outputWatts].every(w => Number.isFinite(w) && w > 0),
+    'Enter input and output power greater than 0 W.');
+  const gain = db(outputWatts, inputWatts);
+  return Number(gain.toPrecision(8)) + ' dB';
+};
 const trig=(x,cos)=>{const a=((x%360)+360)%360;if(a%90===0)return (cos?[1,0,-1,0]:[0,1,0,-1])[a/90];return (cos?Math.cos:Math.sin)((x%360)*Math.PI/180)};
 const tangent=x=>{const a=((x%180)+180)%180;check(a!==90,'Tangent is undefined at 90° + 180°k.');return a===0?0:a===45?1:a===135?-1:Math.tan((x%180)*Math.PI/180)};
 const data={
-'HAM/GMRS':[['Interactive circuit calculator','Series: Rₜ = ΣR | Parallel: Rₜ = 1 / Σ(1/R)',[],null,'Ideal DC resistive circuits.']],
+'HAM/GMRS':[
+  ['Interactive circuit calculator','Series: Rₜ = ΣR | Parallel: Rₜ = 1 / Σ(1/R)',[],null,'Ideal DC resistive circuits.'],
+  ['Power Gain','Gain (dB) = 10 × log₁₀(Pout / Pin)',['Input power (W)','Output power (W)'],powerGain,
+    'Positive dB means gain; 0 dB means equal power; negative dB means loss.']
+],
 'Radio & RF':[
 ['Full wavelength','λ = 299.792458 / f',['Frequency (MHz)'],f=>wave(f,1),'Free-space wavelength.'],['Quarter wavelength','L = 299.792458 / (4f)',['Frequency (MHz)'],f=>wave(f,4),'Theoretical length; tune physical antenna.'],['Half wavelength','L = 299.792458 / (2f)',['Frequency (MHz)'],f=>wave(f,2),'Theoretical length; tune physical antenna.'],['Repeater offset','Offset = TX − RX',['Transmit (MHz)','Receive (MHz)'],(a,b)=>{check(positive(a,b),'Frequencies must be positive.');return a-b},'Signed offset in MHz.'],['SWR','SWR = (1 + √(Pr/Pf)) / (1 − √(Pr/Pf))',['Forward power (W)','Reflected power (W)'],(f,r)=>{check(f>0&&r>=0&&r<=f,'Require 0 ≤ reflected ≤ forward.');if(r===f)return '∞ (total reflection)';let x=Math.sqrt(r/f);return (1+x)**2/((f-r)/f)},'Power-based SWR.'],['Coax loss','Pout = Pin × 10^(−loss/10)',['Input power (W)','Total loss (dB)'],(p,l)=>{check(p>=0&&l>=0,'Use nonnegative values.');return p*10**(-l/10)},'Result in watts.'],['Power ratio in dB','dB = 10 log₁₀(P2/P1)',['Power 2 (W)','Power 1 (W)'],db,'Result in dB.'],['dBd to dBi','dBi = dBd + 2.15',['Gain (dBd)'],x=>x+2.15,'Result in dBi.'],['EIRP','EIRP = P × 10^((G − L)/10)',['Transmitter power (W)','Gain (dBi)','Loss (dB)'],(p,g,l)=>{check(p>=0&&l>=0,'Power and loss must be nonnegative.');return p*10**((g-l)/10)},'Result in watts.']],
 'Basic mathematics':[['Addition','a + b',['a','b'],(a,b)=>a+b],['Subtraction','a − b',['a','b'],(a,b)=>a-b],['Multiplication','a × b',['a','b'],(a,b)=>a*b],['Division','a / b',['a','b'],(a,b)=>{check(b!==0,'Cannot divide by zero.');return a/b}],['Percentage','p × x / 100',['Percent','Value'],(p,x)=>p*x/100]],
@@ -154,8 +164,9 @@ function fields() {
   const [name,formula,labels,calculate] = current();
   const region = $('fields');
   const ohm = name === 'Ohm’s law';
+  const isPowerGain = calculate === powerGain;
   $('calculate').hidden = !calculate;
-  $('formulaHint').textContent = ohm ? 'Find voltage' : '';
+  $('formulaHint').textContent = ohm ? 'Find voltage' : isPowerGain ? 'Find gain or loss' : '';
   region.className = calculate ? (labels.length === 2 ? 'two-fields' : '') : 'circuit-fields';
   if (!calculate) { circuit(); return; }
   $('formula').textContent = formula;
@@ -169,6 +180,7 @@ function fields() {
     input.type = currentTopic()==='Fractions'?'text':'number';
     input.step = 'any';
     input.required = true;
+    if (isPowerGain) input.inputMode = 'decimal';
     input.placeholder = currentTopic()==='Fractions'?'e.g. 1/2':'Enter value';
     label.htmlFor = input.id;
     label.textContent = units ? units[1] : text;
@@ -184,7 +196,8 @@ function fields() {
     field.append(label,wrap);
     return field;
   }));
-  showResult(ohm ? 'Enter both values to calculate voltage.' : 'Enter values to calculate.');
+  showResult(ohm ? 'Enter both values to calculate voltage.' : isPowerGain ?
+    'Enter input and output power in watts. Both must be greater than zero.' : 'Enter values to calculate.');
 }
 $('topic').onchange = () => equations();
 $('eq').onchange = fields;

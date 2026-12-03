@@ -3,3 +3,16 @@ for(const [op,a,b,w] of [['+','1/2','1/4','3/4'],['-','3/4','1/2','1/4'],['*','2
 assert.throws(()=>f.solve('+','1/0','1/2'));assert.throws(()=>f.solve('/','1/2','0'));assert.throws(()=>f.parse('abc'));assert.throws(()=>f.parse(''));assert.match(f.solve('convert','3/4'),/75%/);console.log('15 fraction checks passed');
 const fs=require('node:fs'),vm=require('node:vm');const html=fs.readFileSync('app/src/main/assets/index.html','utf8');const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];new vm.Script(script);const prefix=script.split('const $ = id')[0];const ctx={Fractions:f};vm.createContext(ctx);vm.runInContext(prefix+';globalThis.equations=data;',ctx);const d=ctx.equations;assert.equal(d['Basic mathematics'][0][3](2,3),5);assert.equal(d['Electrical & electronics'][0][3](2,6),12);assert.equal(d['Radio & RF'][4][3](100,0),1);assert.equal(d['Geometry'][0][3](2),4*Math.PI);assert.equal(d['Trigonometry'][0][3](90),1);assert.equal(d['Physics & engineering'][0][3](2,3),6);console.log('6 existing equation checks and script syntax passed');
 const tan=d['Trigonometry'].find(x=>x[0]==='Tangent')[3];assert.equal(tan(0),0);assert.equal(tan(45),1);assert.equal(tan(135),-1);assert.equal(tan(-45),-1);assert.throws(()=>tan(90));assert.throws(()=>tan(270));assert.ok(Math.abs(tan(30)-1/Math.sqrt(3))<1e-12);console.log('7 tangent checks passed');
+
+const circuitEquations=d['HAM/GMRS'];
+assert.equal(circuitEquations[0][0],'Interactive circuit calculator');
+const gainEquation=circuitEquations.find(row=>row[0]==='Power Gain');
+assert.deepEqual(Array.from(gainEquation[2]),['Input power (W)','Output power (W)']);
+const gain=gainEquation[3];
+for (const [input,output,answer] of [[5,10,'3.0103 dB'],[10,5,'-3.0103 dB'],[5,5,'0 dB'],[2,20,'10 dB'],[0.001,0.01,'10 dB'],[1e-300,1e300,'6000 dB']]){
+  assert.equal(gain(input,output),answer);
+}
+for (const [input,output] of [[0,5],[5,0],[-1,2],[1,-2],[Infinity,2],[2,NaN]]){
+  assert.throws(()=>gain(input,output),/greater than 0 W/);
+}
+console.log('Power Gain placement, input labels, gain/loss, equal power, and validation passed');
