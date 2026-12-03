@@ -1,0 +1,56 @@
+:root{color-scheme:light;--cream:#f7f0e7;--paper:#fffcf7;--header:#fcf7f0;--ink:#30241e;--muted:#644e42;--clay:#923a22;--line:#e6d9cc;--control:#d7c6b8;--wash:#f4e3d8;--shadow:#ede0d4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.35 system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--clay);outline-offset:2px}[hidden]{display:none!important}
+h1,h2,h3,p{margin:0}.symbols{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
+.app-header{background:var(--header);border-top:5px solid var(--clay);border-bottom:1px solid var(--line)}
+.header-inner{max-width:680px;margin:auto;padding:19px 20px;display:flex;align-items:center;gap:11px;min-height:83px}
+.header-inner img{border-radius:11px;flex:none}.header-inner h1{font-size:26px;line-height:1.05;font-weight:800}
+.wordmark{margin-top:5px;color:var(--clay);font-size:10px;letter-spacing:.15em;font-weight:800;text-transform:uppercase}
+.offline{display:flex;align-items:center;gap:6px;margin-left:auto;padding:6px 9px;border-radius:999px;background:#eee9dc;color:#3c492e;font-size:9px;letter-spacing:.07em;text-transform:uppercase;font-weight:800}
+.offline::before{content:"";width:6px;height:6px;background:#596746;border-radius:50%}
+main{max-width:680px;margin:auto;padding:20px}
+h2{font-size:22px;font-weight:800;line-height:1.2}
+.section-lead{font-size:13px;color:var(--muted);margin-top:3px}
+.quick-grid,.category-grid{display:grid;gap:10px;margin-top:14px}
+.quick-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tool-tile,.category-tile{border:1px solid var(--line);background:var(--paper);border-radius:15px;box-shadow:0 2px var(--shadow);text-align:left;display:flex;flex-direction:column;align-items:flex-start;min-width:0;overflow-wrap:anywhere}
+.tool-tile{min-height:94px;padding:9px 10px 10px;gap:3px}
+.category-tile{padding:11px 12px;min-height:120px;gap:4px}
+.tool-tile:active,.category-tile:active{background:var(--wash)}.category-tile.highlight{background:#faede2;border-color:#cf9d80}
+.tile-top{display:flex;align-items:center;justify-content:space-between;width:100%;margin-bottom:7px}
+.icon-tile{background:var(--wash);color:var(--clay);border-radius:8px;width:30px;height:29px;display:inline-grid;place-items:center;flex:none}
+.category-tile .icon-tile{width:32px;height:32px;border-radius:9px}.category-tile.highlight .icon-tile{background:#edd1bd}
+.icon{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.icon.arrow{width:17px;height:17px;color:var(--clay)}
+.tile-name{font-size:14px;font-weight:800;line-height:1.15}.category-tile .tile-name{font-size:16px}
+.tile-copy{font-size:11px;color:var(--muted);line-height:1.28}
+.browse-section{margin-top:24px}
+footer{margin-top:30px;padding:13px 0 3px;border-top:1px solid var(--line);text-align:center;font-size:12px;color:var(--muted)}
+footer small{display:block;margin-top:7px;color:var(--clay);font-size:9px;font-weight:800;letter-spacing:.11em;text-transform:uppercase}
+#calculator{margin-top:-10px}
+.back{min-height:34px;display:inline-flex;gap:5px;align-items:center;color:var(--clay);font-size:13px;font-weight:750;background:none;border:0;padding:0 8px 0 0}
+.back .icon{width:18px;height:18px}
+.category-heading{display:flex;align-items:center;gap:12px;margin:7px 0 14px}
+.category-heading h2{font-size:25px}.category-heading .icon-tile{width:41px;height:41px;background:#eed3c1;border-radius:11px}.category-heading .section-lead{font-size:12px}
+.calculator-card{border:1px solid var(--line);border-radius:15px;background:var(--paper);padding:12px 14px 7px;box-shadow:0 2px var(--shadow)}
+label{display:block;font-size:12px;color:var(--muted);font-weight:750;margin:0 0 5px}
+.calculator-card>label:not(:first-child){margin-top:13px}
+select,input{display:block;width:100%;min-height:44px;border:1px solid var(--control);background:var(--paper);border-radius:9px;padding:9px 11px;min-width:0}
+select{appearance:none;padding-right:32px;font-size:14px;font-weight:700;background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m2 2 4 4 4-4' fill='none' stroke='%23923a22' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E") right 12px center/12px 8px no-repeat}
+input{font-size:16px}input::placeholder{font-size:13px;color:var(--muted);opacity:1}
+.formula-panel{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:13px 0 12px;min-height:46px;padding:8px 12px;border-left:3px solid var(--clay);border-radius:8px;background:#f5e7dc;color:var(--clay)}
+.formula-panel h3{font-size:17px;overflow-wrap:anywhere}.formula-panel span{color:var(--muted);font-size:11px;text-align:right}
+#fields.two-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.field+.field{margin-top:10px}.two-fields .field+.field{margin-top:0}
+.input-wrap{position:relative}.input-wrap.has-unit input{padding-right:66px}
+.unit{position:absolute;right:7px;top:50%;transform:translateY(-50%);border-radius:6px;background:#f2e8df;padding:4px 6px;color:var(--clay);font-size:11px;font-weight:750;pointer-events:none}
+#calculate,#reset{width:100%;min-height:44px;border:0;font-weight:800}#calculate{background:var(--clay);color:white;border-radius:10px;margin-top:14px}
+#reset{background:none;color:var(--clay);font-size:13px}
+.result-panel{margin-top:13px;background:#f3e7da;border:1px solid #e9dacb;border-radius:13px;padding:12px 14px}
+.result-panel h3{font-size:10px;color:var(--clay);font-weight:800;letter-spacing:.13em;text-transform:uppercase}
+output{display:block;margin-top:5px;overflow-wrap:anywhere;white-space:pre-line;font-size:14px;color:var(--muted)}output[data-state="value"]{color:var(--ink);font-size:20px;font-weight:800}output[data-state="error"]{color:#842e1a;font-weight:700}
+#note{margin-top:7px;font-size:13px;color:var(--muted);white-space:pre-line}
+#fields.circuit-fields label:not(:first-child){margin-top:12px}
+#fields.circuit-fields input+select{margin-top:5px}
+@media(max-width:359px){main,.header-inner{padding-left:14px;padding-right:14px}.quick-grid{gap:6px}.tool-tile{padding-left:7px;padding-right:7px}.tool-tile .tile-name{font-size:13px}#fields.two-fields{grid-template-columns:1fr}.two-fields .field+.field{margin-top:0}}

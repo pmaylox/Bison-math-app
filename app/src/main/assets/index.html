@@ -1,4 +1,65 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BisonCalc</title><style>*{box-sizing:border-box}body{margin:0;background:#f5eee7;color:#30231e;font:16px system-ui}header{background:#9e3b1b;color:white;padding:24px}h1{margin:0}main{max-width:680px;margin:auto;padding:20px}section{background:white;border-radius:16px;padding:20px;margin-bottom:16px}label{display:block;margin:14px 0 5px;font-weight:600}select,input,button{width:100%;padding:13px;font:inherit;border:1px solid #bca99d;border-radius:8px;background:white}button{background:#9e3b1b;color:white;margin-top:15px;border:0}output{display:block;font-size:25px;font-weight:bold;overflow-wrap:anywhere}small{color:#67554b}header small{color:#f2c9a8}.category{display:block;text-align:left;font-weight:700;min-height:60px;margin:12px 0}.back{background:#67554b;margin:0 0 12px} [hidden]{display:none!important} select{min-height:48px} </style><header><h1>{Σ} BisonCalc</h1>Power behind every equation.<br><small>Red Dirt Code • v15.0</small></header><main><section id="home"><h2>Choose a category</h2><div id="categories"></div></section><div id="calculator" hidden><button class="back" id="back">← All categories</button><section><h2 id="categoryTitle"></h2><label for="topic">Equation type</label><select id="topic"></select><label for="eq">Equation</label><select id="eq"></select><h3 id="formula"></h3><form id="form"><div id="fields"></div><button>Calculate</button></form><button id="reset" style="background:#67554b">Reset</button></section><section><small>RESULT</small><output id="result" aria-live="polite">Enter values to calculate.</output><p id="note"></p></section></div><small>Homegrown apps from Oklahoma. • Calculations run offline.</small></main><script>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BisonCalc</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+  <symbol id="icon-circuit" viewBox="0 0 24 24"><path d="M8 7H4v10h16V7h-4M8 7h1l2-3 3 6 2-3h1"/></symbol>
+  <symbol id="icon-swr" viewBox="0 0 24 24"><path d="M3 16a9 9 0 0 1 18 0M6 16h12M12 16l4-6"/><circle cx="12" cy="16" r="1"/></symbol>
+  <symbol id="icon-wave" viewBox="0 0 24 24"><path d="M2 12c2.4 0 2.9-6 5-6s2.6 12 5 12 2.9-12 5-12 2.6 6 5 6"/></symbol>
+  <symbol id="icon-radio" viewBox="0 0 24 24"><path d="M12 12v8m-5 0h10M7 5a7 7 0 0 0 0 10m10-10a7 7 0 0 1 0 10M4 2a11 11 0 0 0 0 16M20 2a11 11 0 0 1 0 16"/><circle cx="12" cy="9" r="2"/></symbol>
+  <symbol id="icon-basic" viewBox="0 0 24 24"><path d="M5 4v6M2 7h6m8 0h6M3 16l5 5m0-5-5 5m13-4h6m-6 4h6"/></symbol>
+  <symbol id="icon-advanced" viewBox="0 0 24 24"><path d="M19 4H6l7 8-7 8h13"/></symbol>
+  <symbol id="icon-physics" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="4.4"/><ellipse cx="12" cy="12" rx="10" ry="4.4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4.4" transform="rotate(120 12 12)"/><circle cx="12" cy="12" r=".7"/></symbol>
+  <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M4 12h14m-5-5 5 5-5 5"/></symbol>
+  <symbol id="icon-back" viewBox="0 0 24 24"><path d="M20 12H5m5-5-5 5 5 5"/></symbol>
+</svg>
+<header class="app-header">
+  <div class="header-inner">
+    <img src="prairie-logo.webp" width="46" height="46" alt="">
+    <div><h1>BisonCalc</h1><p class="wordmark">Red Dirt Code</p></div>
+    <span class="offline">Offline</span>
+  </div>
+</header>
+<main>
+  <div id="home">
+    <section aria-labelledby="quickTitle" class="quick-section">
+      <h2 id="quickTitle">Quick Tools</h2><p class="section-lead">One tap to your most-used calculations.</p>
+      <div id="quickTools" class="quick-grid"></div>
+    </section>
+    <section aria-labelledby="browseTitle" class="browse-section">
+      <h2 id="browseTitle">Browse categories</h2><p class="section-lead">Choose a category to find an equation.</p>
+      <div id="categories" class="category-grid"></div>
+    </section>
+    <footer>Homegrown apps from Oklahoma.<small>BisonCalc • v15.1</small></footer>
+  </div>
+  <section id="calculator" aria-labelledby="categoryTitle" hidden>
+    <button type="button" class="back" id="back"><svg class="icon" aria-hidden="true"><use href="#icon-back"/></svg>Home</button>
+    <div class="category-heading">
+      <span class="icon-tile" id="categoryIcon"></span>
+      <div><h2 id="categoryTitle" tabindex="-1"></h2><p id="categoryDescription" class="section-lead"></p></div>
+    </div>
+    <div class="calculator-card">
+      <label for="topic">Equation type</label>
+      <select id="topic"></select>
+      <label for="eq">Equation</label>
+      <select id="eq"></select>
+      <div class="formula-panel"><h3 id="formula"></h3><span id="formulaHint"></span></div>
+      <form id="form"><div id="fields"></div><button id="calculate" type="submit">Calculate</button></form>
+      <button id="reset" type="button">Reset</button>
+    </div>
+    <section id="resultPanel" class="result-panel" aria-labelledby="resultTitle">
+      <h3 id="resultTitle">Result</h3>
+      <output id="result" aria-live="polite"></output>
+      <p id="note" hidden></p>
+    </section>
+  </section>
+</main>
+<script>
 const positive=(...a)=>a.every(x=>x>0), check=(ok,msg)=>{if(!ok)throw Error(msg)}, length=x=>`${x.toPrecision(7)} m | ${(x*100).toPrecision(7)} cm | ${(x/0.0254).toPrecision(7)} in`;
 const wave=(f,n)=>{check(f>0,'Frequency must be positive.');const m=(299.792458/n)/f;check(m>0&&[m,m*100,m/0.0254].every(Number.isFinite),'Wavelength out of range.');return length(m)};
 const db=(a,b)=>{check(positive(a,b),'Powers must be positive.');return 10*(Math.log10(a)-Math.log10(b))};
@@ -14,18 +75,145 @@ const data={
 'Advanced mathematics':[['Power rule derivative','f′(x) = n × x^(n−1)',['Exponent n','x'],(n,x)=>{check(x>0||Number.isInteger(n),'Use x > 0 for noninteger exponents (real two-sided derivative).');check(x!==0||n>=0,'Function undefined at zero.');return n===0?0:n*x**(n-1)}],['Natural logarithm','ln(x)',['x'],x=>{check(x>0,'x must be positive.');return Math.log(x)}]],
 'Electrical & electronics':[['Ohm’s law','V = I × R',['Current (A)','Resistance (Ω)'],(i,r)=>{check(r>=0,'Resistance cannot be negative.');return i*r},'Result in volts.'],['Electrical power','P = V × I',['Voltage (V)','Current (A)'],(v,i)=>v*i,'Result in watts.']],
 'Physics & engineering':[['Force','F = ma',['Mass (kg)','Acceleration (m/s²)'],(m,a)=>{check(m>=0,'Mass cannot be negative.');return m*a},'Result in newtons.'],['Kinetic energy','E = ½mv²',['Mass (kg)','Speed (m/s)'],(m,v)=>{check(m>=0&&v>=0,'Use nonnegative values.');return .5*m*v*v},'Result in joules.']]};
-const $=id=>document.getElementById(id);function opts(el,items){el.replaceChildren(...items.map((x,i)=>new Option(x,i)))}const categories={'HAM / GMRS':['Electrical & electronics','Antennas','Radio & RF','HAM/GMRS'],'Basic Mathematics':['Basic mathematics','Algebra','Geometry'],'Advanced Mathematics':['Trigonometry','Advanced mathematics'],'Physics & Engineering':['Physics & engineering','Electrical & electronics']};data['Antennas']=data['Radio & RF'].slice(0,3).concat(data['Radio & RF'].slice(4,5));data['Radio & RF']=data['Radio & RF'].filter((_,i)=>![0,1,2,4].includes(i));let topics=[];Object.keys(categories).forEach(name=>{const b=document.createElement('button');b.className='category';b.textContent=name+'  ›';b.onclick=()=>{topics=categories[name];opts($('topic'),topics.map(x=>x==='HAM/GMRS'?'Interactive circuits':x));$('categoryTitle').textContent=name;$('home').hidden=true;$('calculator').hidden=false;equations();window.scrollTo(0,0)};$('categories').append(b)});$('back').onclick=()=>{$('calculator').hidden=true;$('home').hidden=false;window.scrollTo(0,0)};function equations(){opts($('eq'),data[topics[$('topic').value]].map(x=>x[0]));fields()}function current(){return data[topics[$('topic').value]][$('eq').value]}function fields(){let e=current();$('form').querySelector('button').hidden=!e[3];if(!e[3]){circuit();return;}$('formula').textContent=e[1];$('fields').replaceChildren(...e[2].map((x,i)=>{let d=document.createElement('div'),l=document.createElement('label'),n=document.createElement('input');n.id='v'+i;l.htmlFor=n.id;l.textContent=x;n.type='number';n.step='any';n.required=true;d.append(l,n);return d}));$('result').textContent='Enter values to calculate.';$('note').textContent=e[4]||''} $('topic').onchange=equations;$('eq').onchange=fields;$('reset').onclick=fields;$('form').onsubmit=e=>{e.preventDefault();if(!current()[3])return;try{let q=current(),a=q[2].map((_,i)=>Number($('v'+i).value));check(a.every(Number.isFinite),'Enter finite numbers.');let r=q[3](...a);check(typeof r==='string'||Number.isFinite(r),'Result is undefined or out of range.');$('result').textContent=typeof r==='number'?Number(r.toPrecision(10)):r}catch(err){$('result').textContent=err.message}};function circuit(){
+const $ = id => document.getElementById(id);
+const radio = 'HAM / GMRS';
+const groups = {
+  [radio]: {icon:'radio', title:radio, copy:'Antennas, SWR & circuits', description:'Radio, antennas, and circuit calculations', topics:['Electrical & electronics','Antennas','Radio & RF','HAM/GMRS']},
+  'Basic Mathematics': {icon:'basic', title:'Basic Math', copy:'Percentages, algebra & geometry', description:'Everyday arithmetic, algebra, and geometry', topics:['Basic mathematics','Algebra','Geometry']},
+  'Advanced Mathematics': {icon:'advanced', title:'Advanced Math', copy:'Trig, calculus & logs', description:'Trigonometry, calculus, and logarithms', topics:['Trigonometry','Advanced mathematics']},
+  'Physics & Engineering': {icon:'physics', title:'Physics & Engineering', copy:'Force, energy & power', description:'Mechanics, energy, and electrical formulas', topics:['Physics & engineering','Electrical & electronics']}
+};
+data['Antennas'] = data['Radio & RF'].slice(0,3).concat(data['Radio & RF'].slice(4,5));
+data['Radio & RF'] = data['Radio & RF'].filter((_,i) => ![0,1,2,4].includes(i));
+const shortcuts = [
+  ['circuit','Circuits','Series & parallel','HAM/GMRS','Interactive circuit calculator'],
+  ['swr','SWR','Forward / reflected','Antennas','SWR'],
+  ['wave','Wavelength','Full, half, quarter','Antennas','Full wavelength']
+];
+const icon = (name, className='icon') => '<svg class="' + className + '" aria-hidden="true"><use href="#icon-' + name + '"/></svg>';
+const iconTile = name => '<span class="icon-tile">' + icon(name) + '</span>';
+const addTile = (container, style, symbol, title, sub, isCategory, open) => {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = style;
+  const mark = iconTile(symbol);
+  btn.innerHTML = (isCategory ? '<span class="tile-top">' + mark + icon('arrow','icon arrow') + '</span>' : mark) +
+    '<span class="tile-name">' + title + '</span><span class="tile-copy">' + sub + '</span>';
+  btn.addEventListener('click', () => open(btn));
+  $(container).append(btn);
+};
+for (const [category,group] of Object.entries(groups)) {
+  addTile('categories', 'category-tile' + (category===radio ? ' highlight' : ''), group.icon, group.title, group.copy, true,
+    btn => openCalculator(category, undefined, undefined, btn));
+}
+for (const [symbol,title,sub,topic,equation] of shortcuts) {
+  addTile('quickTools','tool-tile',symbol,title,sub,false,btn => openCalculator(radio,topic,equation,btn));
+}
+let topics = [], sourceButton;
+const opts = (el,items) => el.replaceChildren(...items.map((name,i) => new Option(name,i)));
+function openCalculator(category, topic, equation, btn) {
+  sourceButton = btn;
+  const group = groups[category];
+  topics = group.topics;
+  opts($('topic'),topics.map(name => name==='HAM/GMRS' ? 'Interactive Circuits' : name));
+  $('topic').selectedIndex = topic ? Math.max(0,topics.indexOf(topic)) : 0;
+  $('categoryTitle').textContent = group.title;
+  $('categoryDescription').textContent = group.description;
+  $('categoryIcon').innerHTML = icon(group.icon);
+  $('home').hidden = true;
+  $('calculator').hidden = false;
+  equations(equation);
+  window.scrollTo(0,0);
+  $('categoryTitle').focus({preventScroll:true});
+}
+$('back').onclick = () => {
+  $('calculator').hidden = true;
+  $('home').hidden = false;
+  window.scrollTo(0,0);
+  sourceButton?.focus({preventScroll:true});
+};
+const currentTopic = () => topics[$('topic').selectedIndex];
+const current = () => data[currentTopic()][$('eq').selectedIndex];
+function equations(equation) {
+  const list = data[currentTopic()].map(item => item[0]);
+  opts($('eq'),list);
+  if (equation) $('eq').selectedIndex = Math.max(0,list.indexOf(equation));
+  fields();
+}
+function showResult(message, state='idle', detail='') {
+  $('result').textContent = message;
+  $('result').dataset.state = state;
+  $('note').textContent = detail;
+  $('note').hidden = !detail;
+}
+function fields() {
+  const [name,formula,labels,calculate] = current();
+  const region = $('fields');
+  const ohm = name === 'Ohm’s law';
+  $('calculate').hidden = !calculate;
+  $('formulaHint').textContent = ohm ? 'Find voltage' : '';
+  region.className = calculate ? (labels.length === 2 ? 'two-fields' : '') : 'circuit-fields';
+  if (!calculate) { circuit(); return; }
+  $('formula').textContent = formula;
+  region.replaceChildren(...labels.map((text,i) => {
+    const field = document.createElement('div'), label = document.createElement('label'), input = document.createElement('input');
+    const wrap = document.createElement('div');
+    const units = text.match(/^(.+) \((V|A|Ω|W|MHz|dB|dBi|dBd|kg|m\/s²|m\/s|degrees)\)$/);
+    field.className = 'field';
+    wrap.className = 'input-wrap' + (units ? ' has-unit' : '');
+    input.id = 'v'+i;
+    input.type = 'number';
+    input.step = 'any';
+    input.required = true;
+    input.placeholder = 'Enter value';
+    label.htmlFor = input.id;
+    label.textContent = units ? units[1] : text;
+    wrap.append(input);
+    if (units) {
+      const unit = document.createElement('span');
+      unit.id = 'unit'+i;
+      unit.className = 'unit';
+      unit.textContent = units[2];
+      input.setAttribute('aria-describedby',unit.id);
+      wrap.append(unit);
+    }
+    field.append(label,wrap);
+    return field;
+  }));
+  showResult(ohm ? 'Enter both values to calculate voltage.' : 'Enter values to calculate.');
+}
+$('topic').onchange = () => equations();
+$('eq').onchange = fields;
+$('reset').onclick = fields;
+$('form').onsubmit = event => {
+  event.preventDefault();
+  const q = current();
+  if (!q[3]) return;
+  try {
+    const a = q[2].map((_,i) => Number($('v'+i).value));
+    check(a.every(Number.isFinite),'Enter finite numbers.');
+    const r = q[3](...a);
+    check(typeof r==='string'||Number.isFinite(r),'Result is undefined or out of range.');
+    showResult(typeof r==='number'?Number(r.toPrecision(10)):r,'value',q[4]||'');
+  } catch(error) {
+    showResult(error.message,'error');
+  }
+};
+function circuit(){
 $('formula').textContent='Interactive circuit calculator';
 $('fields').innerHTML='<label for="cMode">Circuit type</label><select id="cMode"><option value="series">Series — voltage drops</option><option value="parallel">Parallel — resistance and branch currents</option><option value="mixed">Series-parallel — R1 + (R2 ∥ R3)</option></select><label for="cv">Supply voltage (V, 0–50)</label><input id="cv" type="number" inputmode="decimal" min="0" max="50" step="any" value="12" required>'+[1,2,3].map(n=>'<label for="cr'+n+'">Resistor '+n+(n===3?' (0 = not connected)':'')+'</label><input id="cr'+n+'" type="number" inputmode="decimal" min="0" step="any" value="'+(n===3?0:6)+'" required><select id="cu'+n+'" aria-label="Resistor '+n+' unit"><option value="1">Ω</option><option value="1000">kΩ</option><option value="1000000">MΩ</option></select>').join('');
 function live(){
 const v=$('cv').valueAsNumber,series=$('cMode').value==='series',mixed=$('cMode').value==='mixed',f=x=>Number(x.toPrecision(8)).toString(),raw=[1,2,3].map(j=>$('cr'+j).valueAsNumber*Number($('cu'+j).value));
-$('result').style.whiteSpace='pre-line';$('note').style.whiteSpace='pre-line';
-if(![v,...raw].every(Number.isFinite)||v<0||v>50||raw[0]<=0||raw[1]<=0||raw[2]<0){$('result').textContent='Enter 0–50 V, positive R1 and R2, and nonnegative R3.';$('note').textContent='';return;}
+
+if(![v,...raw].every(Number.isFinite)||v<0||v>50||raw[0]<=0||raw[1]<=0||raw[2]<0){showResult('Enter 0–50 V, positive R1 and R2, and nonnegative R3.','error');return;}
 const rs=raw[2]===0?raw.slice(0,2):raw,min=Math.min(...rs),sum=x=>x.reduce((a,b)=>a+b,0),rp=rs.length===3?Math.min(rs[1],rs[2])/(1+Math.min(rs[1],rs[2])/Math.max(rs[1],rs[2])):rs[1],r=mixed?rs[0]+rp:series?sum(rs):min/sum(rs.map(x=>min/x)),i=v/r,vs=rs.map((x,j)=>mixed?v*((j===0?rs[0]:rp)/r):series?v*(x/r):v),is=rs.map((x,j)=>mixed?vs[j]/x:series?i:v/x),ps=vs.map((x,j)=>x*is[j]),p=v*i;
-if(r<=0||![r,i,p,...vs,...is,...ps].every(Number.isFinite)){$('result').textContent='Values out of calculation range.';$('note').textContent='';return;}
+if(r<=0||![r,i,p,...vs,...is,...ps].every(Number.isFinite)){showResult('Values out of calculation range.','error');return;}
 const sub=['₁','₂','₃'];
-$('result').textContent=['Total resistance: '+f(r)+' Ω','Total current: '+f(i)+' A','Total power: '+f(p)+' W',...rs.flatMap((_,j)=>['R'+sub[j]+' voltage: '+f(vs[j])+' V','R'+sub[j]+' current: '+f(is[j])+' A','R'+sub[j]+' power: '+f(ps[j])+' W']),...(rs.length===2?['R₃: not connected']:[])].join('\n');
-$('note').textContent=['Step-by-step solution',mixed?'1. Rₜ = R1 + (R2 ∥ R3) = '+f(r)+' Ω':series?'1. Rₜ = '+rs.map(f).join(' + ')+' = '+f(r)+' Ω':'1. Rₜ = 1 / ('+rs.map(x=>'1/'+f(x)).join(' + ')+') = '+f(r)+' Ω','2. Iₜ = V / Rₜ = '+f(v)+' / '+f(r)+' = '+f(i)+' A',...rs.map((x,j)=>mixed?'R'+sub[j]+': I = V / R = '+f(vs[j])+' / '+f(x)+' = '+f(is[j])+' A':series?'R'+sub[j]+': V = I × R = '+f(is[j])+' × '+f(x)+' = '+f(vs[j])+' V':'R'+sub[j]+': I = V / R = '+f(v)+' / '+f(x)+' = '+f(is[j])+' A'),'Total power: P = V × I = '+f(p)+' W',...ps.map((x,j)=>'R'+sub[j]+': P = V × I = '+f(vs[j])+' × '+f(is[j])+' = '+f(x)+' W'),mixed?'Check: R1 drop + parallel drop = '+f(vs[0]+vs[1])+' V; branch currents = '+f(sum(is.slice(1)))+' A':series?'Check: sum of voltage drops = '+f(sum(vs))+' V':'Check: sum of branch currents = '+f(sum(is))+' A','Check: sum of resistor powers = '+f(sum(ps))+' W','R3 = 0 means omitted, not a physical short. Ideal DC resistive circuit.'].join('\n');
+const summary=['Total resistance: '+f(r)+' Ω','Total current: '+f(i)+' A','Total power: '+f(p)+' W',...rs.flatMap((_,j)=>['R'+sub[j]+' voltage: '+f(vs[j])+' V','R'+sub[j]+' current: '+f(is[j])+' A','R'+sub[j]+' power: '+f(ps[j])+' W']),...(rs.length===2?['R₃: not connected']:[])].join('\n');
+const details=['Step-by-step solution',mixed?'1. Rₜ = R1 + (R2 ∥ R3) = '+f(r)+' Ω':series?'1. Rₜ = '+rs.map(f).join(' + ')+' = '+f(r)+' Ω':'1. Rₜ = 1 / ('+rs.map(x=>'1/'+f(x)).join(' + ')+') = '+f(r)+' Ω','2. Iₜ = V / Rₜ = '+f(v)+' / '+f(r)+' = '+f(i)+' A',...rs.map((x,j)=>mixed?'R'+sub[j]+': I = V / R = '+f(vs[j])+' / '+f(x)+' = '+f(is[j])+' A':series?'R'+sub[j]+': V = I × R = '+f(is[j])+' × '+f(x)+' = '+f(vs[j])+' V':'R'+sub[j]+': I = V / R = '+f(v)+' / '+f(x)+' = '+f(is[j])+' A'),'Total power: P = V × I = '+f(p)+' W',...ps.map((x,j)=>'R'+sub[j]+': P = V × I = '+f(vs[j])+' × '+f(is[j])+' = '+f(x)+' W'),mixed?'Check: R1 drop + parallel drop = '+f(vs[0]+vs[1])+' V; branch currents = '+f(sum(is.slice(1)))+' A':series?'Check: sum of voltage drops = '+f(sum(vs))+' V':'Check: sum of branch currents = '+f(sum(is))+' A','Check: sum of resistor powers = '+f(sum(ps))+' W','R3 = 0 means omitted, not a physical short. Ideal DC resistive circuit.'].join('\n');
+showResult(summary,'value',details);
 }
 ['cv','cr1','cr2','cr3','cu1','cu2','cu3','cMode'].forEach(id=>{$(id).oninput=live;$(id).onchange=live;});live();}
-</script></html>
+</script>
+</body>
+</html>
