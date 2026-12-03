@@ -35,7 +35,7 @@
       <h2 id="browseTitle">Browse categories</h2><p class="section-lead">Choose a category to find an equation.</p>
       <div id="categories" class="category-grid"></div>
     </section>
-    <footer>Homegrown apps from Oklahoma.<small>BisonCalc • v15.1</small></footer>
+    <footer>Homegrown apps from Oklahoma.<small>BisonCalc • v16</small></footer>
   </div>
   <section id="calculator" aria-labelledby="categoryTitle" hidden>
     <button type="button" class="back" id="back"><svg class="icon" aria-hidden="true"><use href="#icon-back"/></svg>Home</button>
@@ -59,6 +59,7 @@
     </section>
   </section>
 </main>
+<script src="fractions.js"></script>
 <script>
 const positive=(...a)=>a.every(x=>x>0), check=(ok,msg)=>{if(!ok)throw Error(msg)}, length=x=>`${x.toPrecision(7)} m | ${(x*100).toPrecision(7)} cm | ${(x/0.0254).toPrecision(7)} in`;
 const wave=(f,n)=>{check(f>0,'Frequency must be positive.');const m=(299.792458/n)/f;check(m>0&&[m,m*100,m/0.0254].every(Number.isFinite),'Wavelength out of range.');return length(m)};
@@ -75,11 +76,12 @@ const data={
 'Advanced mathematics':[['Power rule derivative','f′(x) = n × x^(n−1)',['Exponent n','x'],(n,x)=>{check(x>0||Number.isInteger(n),'Use x > 0 for noninteger exponents (real two-sided derivative).');check(x!==0||n>=0,'Function undefined at zero.');return n===0?0:n*x**(n-1)}],['Natural logarithm','ln(x)',['x'],x=>{check(x>0,'x must be positive.');return Math.log(x)}]],
 'Electrical & electronics':[['Ohm’s law','V = I × R',['Current (A)','Resistance (Ω)'],(i,r)=>{check(r>=0,'Resistance cannot be negative.');return i*r},'Result in volts.'],['Electrical power','P = V × I',['Voltage (V)','Current (A)'],(v,i)=>v*i,'Result in watts.']],
 'Physics & engineering':[['Force','F = ma',['Mass (kg)','Acceleration (m/s²)'],(m,a)=>{check(m>=0,'Mass cannot be negative.');return m*a},'Result in newtons.'],['Kinetic energy','E = ½mv²',['Mass (kg)','Speed (m/s)'],(m,v)=>{check(m>=0&&v>=0,'Use nonnegative values.');return .5*m*v*v},'Result in joules.']]};
+data['Fractions']=[...['+','-','*','/','compare','common'].map((op,i)=>[['Add fractions','Subtract fractions','Multiply fractions','Divide fractions','Compare fractions','Common denominator'][i],['a/b + c/d','a/b − c/d','a/b × c/d','a/b ÷ c/d','Compare exact values','Least common denominator'][i],['First fraction','Second fraction'],(a,b)=>Fractions.solve(op,a,b),'Enter e.g. 1/2, 1 1/2 or 0.125.']),['Simplify / convert','Exact fraction, mixed number, decimal and percent',['Number'],a=>Fractions.solve('convert',a),'Enter a fraction, mixed number or decimal.']];
 const $ = id => document.getElementById(id);
 const radio = 'HAM / GMRS';
 const groups = {
   [radio]: {icon:'radio', title:radio, copy:'Antennas, SWR & circuits', description:'Radio, antennas, and circuit calculations', topics:['Electrical & electronics','Antennas','Radio & RF','HAM/GMRS']},
-  'Basic Mathematics': {icon:'basic', title:'Basic Math', copy:'Percentages, algebra & geometry', description:'Everyday arithmetic, algebra, and geometry', topics:['Basic mathematics','Algebra','Geometry']},
+  'Basic Mathematics': {icon:'basic', title:'Basic Math', copy:'Fractions, percentages & algebra', description:'Everyday arithmetic, algebra, and geometry', topics:['Basic mathematics','Fractions','Algebra','Geometry']},
   'Advanced Mathematics': {icon:'advanced', title:'Advanced Math', copy:'Trig, calculus & logs', description:'Trigonometry, calculus, and logarithms', topics:['Trigonometry','Advanced mathematics']},
   'Physics & Engineering': {icon:'physics', title:'Physics & Engineering', copy:'Force, energy & power', description:'Mechanics, energy, and electrical formulas', topics:['Physics & engineering','Electrical & electronics']}
 };
@@ -162,10 +164,10 @@ function fields() {
     field.className = 'field';
     wrap.className = 'input-wrap' + (units ? ' has-unit' : '');
     input.id = 'v'+i;
-    input.type = 'number';
+    input.type = currentTopic()==='Fractions'?'text':'number';
     input.step = 'any';
     input.required = true;
-    input.placeholder = 'Enter value';
+    input.placeholder = currentTopic()==='Fractions'?'e.g. 1/2':'Enter value';
     label.htmlFor = input.id;
     label.textContent = units ? units[1] : text;
     wrap.append(input);
@@ -190,8 +192,9 @@ $('form').onsubmit = event => {
   const q = current();
   if (!q[3]) return;
   try {
-    const a = q[2].map((_,i) => Number($('v'+i).value));
-    check(a.every(Number.isFinite),'Enter finite numbers.');
+    const fractionMode=currentTopic()==='Fractions';
+    const a=q[2].map((_,i)=>fractionMode?$('v'+i).value:Number($('v'+i).value));
+    if(!fractionMode)check(a.every(Number.isFinite),'Enter finite numbers.');
     const r = q[3](...a);
     check(typeof r==='string'||Number.isFinite(r),'Result is undefined or out of range.');
     showResult(typeof r==='number'?Number(r.toPrecision(10)):r,'value',q[4]||'');
