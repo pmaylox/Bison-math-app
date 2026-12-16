@@ -112,7 +112,7 @@ const groups = {
 data['Antennas'] = data['Radio & RF'].slice(0,3).concat(data['Radio & RF'].slice(4,5));
 
 const antennaDesigns={
-'Vertical ground plane':{params:[['Electrical length (wavelengths)',.25,.1,1],['Radial angle below horizontal (degrees)',45,0,90]],calc:(w,k,p)=>[['Vertical element',w*k*p[0]],['Each quarter-wave radial',w*k/4],['Radial horizontal reach',w*k/4*Math.cos(p[1]*Math.PI/180)]],note:'Use a matching network for non-quarter-wave radiators as required; radial geometry affects impedance.'},
+'Vertical ground plane':{params:[['Radial angle below horizontal (degrees)',45,0,90]],calc:(w,k,p)=>[['Vertical element',w*k*p[1]],['Each quarter-wave radial',w*k/4],['Radial horizontal reach',w*k/4*Math.cos(p[0]*Math.PI/180)]],note:'Use a matching network for non-quarter-wave radiators as required; radial geometry affects impedance.'},
 'Dipole':{calc:(w,k)=>[['Total wire length',w*k/2],['Each leg',w*k/4]],note:'Center-fed half-wave dipole; use a suitable current balun.'},
 'Inverted V':{params:[['Included apex angle (degrees)',120,90,180]],calc:(w,k,p)=>[['Each leg',w*k/4],['Horizontal span',w*k/2*Math.sin(p[0]*Math.PI/360)],['Vertical drop per leg',w*k/4*Math.cos(p[0]*Math.PI/360)]],note:'Angle and ground proximity affect resonance and impedance.'},
 'Yagi-Uda':{params:[['Total elements (integer)',4,3,12],['Spacing (wavelengths)',.2,.05,.4]],calc:yagiDimensions,note:'Uniform-spacing experimental starting geometry, not an optimized Yagi. Model or measure element diameter, boom effects, coupling, feed impedance and pattern; no gain or SWR guarantee.'},
@@ -133,9 +133,9 @@ const n=p[0],d=p[1]*w;check(Number.isInteger(n),'Element count must be an intege
 return [['Reflector (full length)',.525*w*k],['Driven element (full length)',.5*w*k],['Driven element (each half)',.25*w*k],...Array.from({length:n-2},(_,i)=>['Director '+(i+1)+' (full length)',(.47-.003*i)*w*k]),['Adjacent element spacing',d],['Reflector-to-last-director boom span',(n-1)*d],...Array.from({length:n},(_,i)=>['Boom position: '+(i===0?'reflector':i===1?'driven':'director '+(i-1)),i*d])];
 }
 function antennaToolkit(name){
-const spec=antennaDesigns[name],region=$('fields'),params=spec.params||[];
+const spec=antennaDesigns[name],region=$('fields'),params=spec.params||[],vertical=name==='Vertical ground plane';
 $('formula').textContent=name+' • preliminary design dimensions';
-region.innerHTML='<label for="atPreset">Band preset</label><select id="atPreset"><option value="465">GMRS — 465 MHz</option><option value="146">2 m — 146 MHz</option><option value="446">70 cm — 446 MHz</option><option value="223.5">1.25 m — 223.5 MHz</option><option value="7.15">40 m — 7.15 MHz</option><option value="14.2">20 m — 14.2 MHz</option><option value="">Custom</option></select><label for="atFreq">Frequency (MHz)</label><input id="atFreq" type="number" step="any" value="'+(name==='Magnetic loop'||name==='EFHW'||name==='Random wire'?14.2:465)+'"><label for="atK">Length factor (0.1–1.2)</label><input id="atK" type="number" step="any" value="'+(['Delta loop','Quad loop'].includes(name)?1.02:.95)+'"><label for="atUnit">Output units</label><select id="atUnit"><option value="in">Inches</option><option value="ft">Feet</option><option value="mm">Millimeters</option><option value="cm">Centimeters</option><option value="m">Meters</option></select>'+params.map((p,i)=>'<label for="atP'+i+'">'+p[0]+'</label><input id="atP'+i+'" type="number" step="any" value="'+p[1]+'">').join('');
+region.innerHTML='<label for="atPreset">Band preset</label><select id="atPreset"><option value="465">GMRS — 465 MHz</option><option value="146">2 m — 146 MHz</option><option value="446">70 cm — 446 MHz</option><option value="223.5">1.25 m — 223.5 MHz</option><option value="7.15">40 m — 7.15 MHz</option><option value="14.2">20 m — 14.2 MHz</option><option value="">Custom</option></select>'+(vertical?'<label for="atWave">Radiator wavelength</label><select id="atWave"><option value="0.25">1/4 wave</option><option value="0.5">1/2 wave</option><option value="0.625">5/8 wave</option><option value="0.75">3/4 wave</option><option value="1">Full wave</option></select>':'')+'<label for="atFreq">Frequency (MHz)</label><input id="atFreq" type="number" step="any" value="'+(name==='Magnetic loop'||name==='EFHW'||name==='Random wire'?14.2:465)+'"><label for="atK">Length factor (0.1–1.2)</label><input id="atK" type="number" step="any" value="'+(['Delta loop','Quad loop'].includes(name)?1.02:.95)+'"><label for="atUnit">Output units</label><select id="atUnit"><option value="in">Inches</option><option value="ft">Feet</option><option value="mm">Millimeters</option><option value="cm">Centimeters</option><option value="m">Meters</option></select>'+params.map((p,i)=>'<label for="atP'+i+'">'+p[0]+'</label><input id="atP'+i+'" type="number" step="any" value="'+p[1]+'">').join('');
 $('atPreset').value=$('atFreq').value;
 if(name==='Magnetic loop'||name==='EFHW'||name==='Random wire')$('atUnit').value='m';
 if(['Helical','Discone','Magnetic loop'].includes(name))$('atK').disabled=true;
@@ -143,13 +143,13 @@ function live(){try{
 const f=$('atFreq').valueAsNumber,k=$('atK').valueAsNumber,u=$('atUnit').value,p=params.map((_,i)=>$('atP'+i).valueAsNumber);
 check(Number.isFinite(f)&&f>0&&Number.isFinite(k)&&k>=.1&&k<=1.2,'Enter positive frequency and length factor 0.1–1.2.');
 params.forEach((v,i)=>check(Number.isFinite(p[i])&&p[i]>=v[2]&&p[i]<=v[3],v[0]+': enter '+v[2]+'–'+v[3]+'.'));
-const w=299.792458/f,m={in:39.37007874,ft:3.280839895,mm:1000,cm:100,m:1}[u],rows=spec.calc(w,k,p);
+const w=299.792458/f,m={in:39.37007874,ft:3.280839895,mm:1000,cm:100,m:1}[u],rows=spec.calc(w,k,vertical?[...p,Number($('atWave').value)]:p);
 check(rows.every(x=>Number.isFinite(x[1]*(x[2]?1:m))),'Result out of range.');
 showResult(rows.map(([label,x,unit])=>label+': '+Number((x*(unit?1:m)).toPrecision(5))+' '+(unit||u)).join('\n'),'value',spec.note+' Verify the completed antenna with a calibrated NanoVNA before transmitting.');
 }catch(e){showResult(e.message,'error');}}
 $('atPreset').onchange=()=>{if($('atPreset').value)$('atFreq').value=$('atPreset').value;live();};
 $('atFreq').oninput=()=>{$('atPreset').value='';live();};
-$('atK').oninput=live;$('atUnit').onchange=live;params.forEach((_,i)=>$('atP'+i).oninput=live);live();
+if(vertical)$('atWave').onchange=live;$('atK').oninput=live;$('atUnit').onchange=live;params.forEach((_,i)=>$('atP'+i).oninput=live);live();
 }
 
 data['Antennas'].push(['J-Pole Antenna Calculator','λ = 299.792458 / f; long = ¾λ × k; stub = ¼λ × k',[],null]);
