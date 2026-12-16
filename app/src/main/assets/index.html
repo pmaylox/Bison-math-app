@@ -103,6 +103,7 @@ data['Fractions']=[...['+','-','*','/','compare','common'].map((op,i)=>[['Add fr
 const $ = id => document.getElementById(id);
 const radio = 'HAM / GMRS';
 const groups = {
+  'Antenna Design': {icon:'radio', title:'Antennas', copy:'Yagi, J-Pole, dipole & more', description:'Dedicated antenna design calculators', topics:['Antennas']},
   [radio]: {icon:'radio', title:radio, copy:'Antennas, SWR & circuits', description:'Radio, antennas, and circuit calculations', topics:['Electrical & electronics','Antennas','Radio & RF','HAM/GMRS']},
   'Basic Mathematics': {icon:'basic', title:'Basic Math', copy:'Fractions, percentages & algebra', description:'Everyday arithmetic, algebra, and geometry', topics:['Basic mathematics','Fractions','Algebra','Geometry']},
   'Advanced Mathematics': {icon:'advanced', title:'Advanced Math', copy:'Trig, calculus & logs', description:'Trigonometry, calculus, and logarithms', topics:['Trigonometry','Advanced mathematics']},
@@ -157,7 +158,8 @@ data['Radio & RF'] = data['Radio & RF'].filter((_,i) => ![0,1,2,4].includes(i));
 const shortcuts = [
   ['circuit','Circuits','Series & parallel','HAM/GMRS','Interactive circuit calculator'],
   ['swr','SWR','Forward / reflected','Antennas','SWR'],
-  ['wave','Wavelength','Full, half, quarter','Antennas','Full wavelength']
+  ['wave','Wavelength','Full, half, quarter','Antennas','Full wavelength'],
+  ['radio','Yagi','Directional antenna','Antennas','Yagi-Uda']
 ];
 const icon = (name, className='icon') => '<svg class="' + className + '" aria-hidden="true"><use href="#icon-' + name + '"/></svg>';
 const iconTile = name => '<span class="icon-tile">' + icon(name) + '</span>';
