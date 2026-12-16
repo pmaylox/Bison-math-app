@@ -109,7 +109,50 @@ const groups = {
   'Physics & Engineering': {icon:'physics', title:'Physics & Engineering', copy:'Force, energy & power', description:'Mechanics, energy, and electrical formulas', topics:['Physics & engineering','Electrical & electronics']}
 };
 data['Antennas'] = data['Radio & RF'].slice(0,3).concat(data['Radio & RF'].slice(4,5));
+
+const antennaDesigns={
+'Vertical ground plane':{params:[['Electrical length (wavelengths)',.25,.1,1],['Radial angle below horizontal (degrees)',45,0,90]],calc:(w,k,p)=>[['Vertical element',w*k*p[0]],['Each quarter-wave radial',w*k/4],['Radial horizontal reach',w*k/4*Math.cos(p[1]*Math.PI/180)]],note:'Use a matching network for non-quarter-wave radiators as required; radial geometry affects impedance.'},
+'Dipole':{calc:(w,k)=>[['Total wire length',w*k/2],['Each leg',w*k/4]],note:'Center-fed half-wave dipole; use a suitable current balun.'},
+'Inverted V':{params:[['Included apex angle (degrees)',120,90,180]],calc:(w,k,p)=>[['Each leg',w*k/4],['Horizontal span',w*k/2*Math.sin(p[0]*Math.PI/360)],['Vertical drop per leg',w*k/4*Math.cos(p[0]*Math.PI/360)]],note:'Angle and ground proximity affect resonance and impedance.'},
+'Yagi-Uda':{params:[['Total elements (integer)',4,3,12],['Spacing (wavelengths)',.2,.05,.4]],calc:yagiDimensions,note:'Uniform-spacing experimental starting geometry, not an optimized Yagi. Model or measure element diameter, boom effects, coupling, feed impedance and pattern; no gain or SWR guarantee.'},
+'Crossed Yagi':{params:[['Elements per array (integer)',4,3,12],['Spacing (wavelengths)',.2,.05,.4]],calc:yagiDimensions,note:'Dimensions are for each of two orthogonal arrays. Circular polarization requires a correctly designed equal-amplitude quadrature feed; account for mutual coupling.'},
+'Delta loop':{calc:(w,k)=>[['Full loop perimeter',w*k],['Each equilateral side',w*k/3],['Triangle height',w*k*Math.sqrt(3)/6]],note:'Full-wave loop often needs a factor near or above 1; tune in final shape. Feed position affects polarization.'},
+'Quad loop':{calc:(w,k)=>[['Full loop perimeter',w*k],['Each square side',w*k/4],['Diagonal',w*k*Math.sqrt(2)/4]],note:'Full-wave loop may require a factor above 1; feed impedance and polarization depend on geometry.'},
+'Slim Jim':{calc:(w,k)=>[['Long leg',.75*w*k],['Short lower section',.25*w*k],['Upper return section',.5*w*k],['Initial conductor spacing',.02*w],['Initial feed tap height',.025*w],['Initial gap',.01*w]],note:'Folded J-pole style: gap separates the upper return from lower stub on one side; subtract gap from upper return to maintain overall height. Tune taps and gap; dimensions depend on conductor geometry.'},
+'EFHW':{calc:(w,k)=>[['Half-wave wire',w*k/2]],note:'High feed impedance requires an appropriate transformer and return path. Harmonic coverage is not guaranteed.'},
+'Random wire':{params:[['Candidate wire length (meters)',12,.1,1000]],calc:(w,k,p)=>[['Candidate wire',p[0]],['Electrical half-wave multiple',p[0]/(w*k/2),'ratio'],['Distance to nearest half-wave multiple',Math.abs(p[0]-Math.round(p[0]/(w*k/2))*w*k/2)]],note:'Check each operating frequency separately. Near half-wave multiples can produce high feed impedance. This is not a multiband optimization; use a suitable tuner and return path.'},
+'Helical':{params:[['Turns (integer)',6,3,30],['Turn spacing (wavelengths)',.23,.2,.3]],calc:(w,k,p)=>{check(Number.isInteger(p[0]),'Turns must be an integer.');return [['Helix diameter',w/Math.PI],['Turn spacing',w*p[1]],['Axial length (N turns)',w*p[0]*p[1]],['Approximate conductor length',w*p[0]*Math.hypot(1,p[1])],['Ground plane diameter (starting)',.75*w],['Ideal empirical gain',10*Math.log10(15*p[0]*p[1]),'dBi']]},note:'Axial-mode helix with circumference one wavelength. Gain is an empirical ideal estimate; matching and ground plane matter. Shortening factor not used.'},
+'Discone':{calc:(w,k)=>[['Cone slant length',w/4],['Disc diameter',.7*w/4],['Initial cone-to-disc gap',.01*w]],note:'Enter lowest intended frequency. Approximate 60-degree included cone angle; broadband performance depends on feed and construction. Shortening factor not used.'},
+'Collinear':{params:[['Half-wave sections (integer)',2,2,8]],calc:(w,k,p)=>{check(Number.isInteger(p[0]),'Sections must be an integer.');return [['Each half-wave section',w*k/2],['Sum of radiator sections',w*k*p[0]/2]]},note:'Radiator lengths only, not a complete collinear design. Phasing sections and matching must be engineered separately.'},
+'Moxon':{calc:(w,k)=>[['Initial overall width',.36*w*k],['Initial overall depth',.14*w*k],['Initial tip gap',.015*w],['Initial driven element end bend',.055*w*k],['Initial reflector end bend',.07*w*k]],note:'Approximate rectangular starting envelope only, not an optimized Moxon. Adjust tip gap, bends and lengths for conductor diameter using modeling and measurements.'},
+'Magnetic loop':{params:[['Loop diameter (meters)',1,.01,100],['Conductor outside diameter (mm)',20,.1,1000]],calc:(w,k,p)=>{const r=p[0]/2,a=p[1]/2000;check(r>5*a,'Loop radius must exceed five conductor radii.');check(Math.PI*p[0]<.25*w,'Small-loop approximation requires circumference below ¼ wavelength.');const L=4*Math.PI*1e-7*r*(Math.log(8*r/a)-2),f=299792458/w;return [['Loop circumference',Math.PI*p[0]],['Approximate inductance',L*1e6,'µH'],['Ideal tuning capacitance',1e12/((2*Math.PI*f)**2*L),'pF']]},note:'Single-turn circular small-loop approximation. Stray capacitance, losses and matching are excluded. Transmitting loops can develop hazardous RF voltages; use rated components. Shortening factor not used.'}
+};
+function yagiDimensions(w,k,p){
+const n=p[0],d=p[1]*w;check(Number.isInteger(n),'Element count must be an integer.');
+return [['Reflector (full length)',.525*w*k],['Driven element (full length)',.5*w*k],['Driven element (each half)',.25*w*k],...Array.from({length:n-2},(_,i)=>['Director '+(i+1)+' (full length)',(.47-.003*i)*w*k]),['Adjacent element spacing',d],['Reflector-to-last-director boom span',(n-1)*d],...Array.from({length:n},(_,i)=>['Boom position: '+(i===0?'reflector':i===1?'driven':'director '+(i-1)),i*d])];
+}
+function antennaToolkit(name){
+const spec=antennaDesigns[name],region=$('fields'),params=spec.params||[];
+$('formula').textContent=name+' • preliminary design dimensions';
+region.innerHTML='<label for="atPreset">Band preset</label><select id="atPreset"><option value="465">GMRS — 465 MHz</option><option value="146">2 m — 146 MHz</option><option value="446">70 cm — 446 MHz</option><option value="223.5">1.25 m — 223.5 MHz</option><option value="7.15">40 m — 7.15 MHz</option><option value="14.2">20 m — 14.2 MHz</option><option value="">Custom</option></select><label for="atFreq">Frequency (MHz)</label><input id="atFreq" type="number" step="any" value="'+(name==='Magnetic loop'||name==='EFHW'||name==='Random wire'?14.2:465)+'"><label for="atK">Length factor (0.1–1.2)</label><input id="atK" type="number" step="any" value="'+(['Delta loop','Quad loop'].includes(name)?1.02:.95)+'"><label for="atUnit">Output units</label><select id="atUnit"><option value="in">Inches</option><option value="ft">Feet</option><option value="mm">Millimeters</option><option value="cm">Centimeters</option><option value="m">Meters</option></select>'+params.map((p,i)=>'<label for="atP'+i+'">'+p[0]+'</label><input id="atP'+i+'" type="number" step="any" value="'+p[1]+'">').join('');
+$('atPreset').value=$('atFreq').value;
+if(name==='Magnetic loop'||name==='EFHW'||name==='Random wire')$('atUnit').value='m';
+if(['Helical','Discone','Magnetic loop'].includes(name))$('atK').disabled=true;
+function live(){try{
+const f=$('atFreq').valueAsNumber,k=$('atK').valueAsNumber,u=$('atUnit').value,p=params.map((_,i)=>$('atP'+i).valueAsNumber);
+check(Number.isFinite(f)&&f>0&&Number.isFinite(k)&&k>=.1&&k<=1.2,'Enter positive frequency and length factor 0.1–1.2.');
+params.forEach((v,i)=>check(Number.isFinite(p[i])&&p[i]>=v[2]&&p[i]<=v[3],v[0]+': enter '+v[2]+'–'+v[3]+'.'));
+const w=299.792458/f,m={in:39.37007874,ft:3.280839895,mm:1000,cm:100,m:1}[u],rows=spec.calc(w,k,p);
+check(rows.every(x=>Number.isFinite(x[1]*(x[2]?1:m))),'Result out of range.');
+showResult(rows.map(([label,x,unit])=>label+': '+Number((x*(unit?1:m)).toPrecision(5))+' '+(unit||u)).join('\n'),'value',spec.note+' Verify the completed antenna with a calibrated NanoVNA before transmitting.');
+}catch(e){showResult(e.message,'error');}}
+$('atPreset').onchange=()=>{if($('atPreset').value)$('atFreq').value=$('atPreset').value;live();};
+$('atFreq').oninput=()=>{$('atPreset').value='';live();};
+$('atK').oninput=live;$('atUnit').onchange=live;params.forEach((_,i)=>$('atP'+i).oninput=live);live();
+}
+
 data['Antennas'].push(['J-Pole Antenna Calculator','λ = 299.792458 / f; long = ¾λ × k; stub = ¼λ × k',[],null]);
+Object.keys(antennaDesigns).forEach(name=>data['Antennas'].push([name,'Preliminary antenna dimensions',[],null]));
 data['Radio & RF'] = data['Radio & RF'].filter((_,i) => ![0,1,2,4].includes(i));
 const shortcuts = [
   ['circuit','Circuits','Series & parallel','HAM/GMRS','Interactive circuit calculator'],
@@ -182,7 +225,7 @@ function fields() {
   $('calculate').hidden = !calculate;
   $('formulaHint').textContent = ohm ? 'Find voltage' : isPowerGain ? 'Find gain or loss' : isDiodeSeries ? 'Find resistance' : '';
   region.className = calculate ? (labels.length === 2 ? 'two-fields' : '') : 'circuit-fields';
-  if (!calculate) { if(name==='J-Pole Antenna Calculator') jPole(); else circuit(); return; }
+  if (!calculate) { if(name==='J-Pole Antenna Calculator') jPole(); else if(antennaDesigns[name]) antennaToolkit(name); else circuit(); return; }
   $('formula').textContent = formula;
   region.replaceChildren(...labels.map((text,i) => {
     const field = document.createElement('div'), label = document.createElement('label'), input = document.createElement('input');
