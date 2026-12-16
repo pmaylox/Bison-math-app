@@ -109,6 +109,7 @@ const groups = {
   'Physics & Engineering': {icon:'physics', title:'Physics & Engineering', copy:'Force, energy & power', description:'Mechanics, energy, and electrical formulas', topics:['Physics & engineering','Electrical & electronics']}
 };
 data['Antennas'] = data['Radio & RF'].slice(0,3).concat(data['Radio & RF'].slice(4,5));
+data['Antennas'].push(['J-Pole Antenna Calculator','λ = 299.792458 / f; long = ¾λ × k; stub = ¼λ × k',[],null]);
 data['Radio & RF'] = data['Radio & RF'].filter((_,i) => ![0,1,2,4].includes(i));
 const shortcuts = [
   ['circuit','Circuits','Series & parallel','HAM/GMRS','Interactive circuit calculator'],
@@ -181,7 +182,7 @@ function fields() {
   $('calculate').hidden = !calculate;
   $('formulaHint').textContent = ohm ? 'Find voltage' : isPowerGain ? 'Find gain or loss' : isDiodeSeries ? 'Find resistance' : '';
   region.className = calculate ? (labels.length === 2 ? 'two-fields' : '') : 'circuit-fields';
-  if (!calculate) { circuit(); return; }
+  if (!calculate) { if(name==='J-Pole Antenna Calculator') jPole(); else circuit(); return; }
   $('formula').textContent = formula;
   region.replaceChildren(...labels.map((text,i) => {
     const field = document.createElement('div'), label = document.createElement('label'), input = document.createElement('input');
@@ -273,6 +274,21 @@ series.forEach((values,j)=>{ctx.strokeStyle=j?'#245d9c':'#9e3b1b';ctx.lineWidth=
 document.getElementById('graphCaption').textContent=second?'Clay: derivative • Blue: original function':'Graph for the entered parameters. Horizontal axis: '+xlabel+'; vertical axis: '+ylabel+'.';panel.hidden=false;
 }
 
+function jPole(){
+$('formula').textContent='J-Pole • ¾-wave long leg + ¼-wave matching stub';
+$('fields').innerHTML='<label for="jpPreset">Band preset</label><select id="jpPreset"><option value="465">GMRS — 465 MHz</option><option value="146">2 m — 146 MHz</option><option value="446">70 cm — 446 MHz</option><option value="223.5">1.25 m — 223.5 MHz</option><option value="">Custom</option></select><label for="jpFreq">Frequency (MHz)</label><input id="jpFreq" type="number" min="0.001" step="any" value="465"><label for="jpK">Element shortening factor (0–1)</label><input id="jpK" type="number" min="0.01" max="1" step="any" value="0.95"><label for="jpUnit">Units</label><select id="jpUnit"><option value="in">Inches</option><option value="ft">Feet</option><option value="mm">Millimeters</option><option value="cm">Centimeters</option></select><svg viewBox="0 0 300 220" role="img" aria-label="J-pole schematic, long leg left, short stub right, both joined at bottom, feed taps above bottom" style="width:100%;max-height:240px;color:inherit"><g fill="none" stroke="currentColor" stroke-width="4"><path d="M65 15 V195 H125 V135"/><path d="M65 181 H40 M125 181 H150" stroke-width="2"/></g><g fill="currentColor" font-size="12"><text x="78" y="30">Long leg ¾λ</text><text x="138" y="145">Stub ¼λ</text><text x="155" y="184">Feed taps</text><text x="70" y="212">Shorted base</text><text x="8" y="173">Center</text><text x="155" y="197">Shield</text></g></svg>';
+function live(){
+const f=$('jpFreq').valueAsNumber,k=$('jpK').valueAsNumber,u=$('jpUnit').value;
+if(!Number.isFinite(f)||f<=0||!Number.isFinite(k)||k<=0||k>1){showResult('Enter a positive frequency and shortening factor greater than 0 and at most 1.','error');return;}
+const w=299.792458/f,m={in:39.37007874,ft:3.280839895,mm:1000,cm:100}[u],fmt=x=>Number((x*m).toPrecision(5))+' '+u;
+const long=.75*w*k,stub=.25*w*k;
+if(!Number.isFinite(long*m)){showResult('Frequency out of range.','error');return;}
+showResult(['Long leg: '+fmt(long),'Short stub: '+fmt(stub),'Spacing (center to center, initial): '+fmt(.02*w),'Feed tap above base (initial): '+fmt(.025*w),'Rough-cut long leg (+2%): '+fmt(long*1.02),'Rough-cut stub (+2%): '+fmt(stub*1.02)].join('\n'),'value','Starting estimates for a conventional parallel-conductor J-pole, not a guaranteed 50 Ω match. Measure legs from the shorted base; allow separately for bends and fittings. Spacing and tap depend on conductor diameter and construction. Connect coax center to long leg and shield to short leg at equal heights. Use a suitable common-mode choke. Sweep with NanoVNA in final mounting configuration; adjust lengths and move both taps for minimum SWR. Verify across intended channels before transmitting.');
+}
+$('jpPreset').onchange=()=>{if($('jpPreset').value)$('jpFreq').value=$('jpPreset').value;live();};
+$('jpFreq').oninput=()=>{$('jpPreset').value='';live();};
+$('jpK').oninput=live;$('jpUnit').onchange=live;live();
+}
 function circuit(){
 $('formula').textContent='Interactive circuit calculator';
 $('fields').innerHTML='<label for="cMode">Circuit type</label><select id="cMode"><option value="series">Series — voltage drops</option><option value="parallel">Parallel — resistance and branch currents</option><option value="mixed">Series-parallel — R1 + (R2 ∥ R3)</option></select><label for="cv">Supply voltage (V, 0–50)</label><input id="cv" type="number" inputmode="decimal" min="0" max="50" step="any" value="12" required>'+[1,2,3].map(n=>'<label for="cr'+n+'">Resistor '+n+(n===3?' (0 = not connected)':'')+'</label><input id="cr'+n+'" type="number" inputmode="decimal" min="0" step="any" value="'+(n===3?0:6)+'" required><select id="cu'+n+'" aria-label="Resistor '+n+' unit"><option value="1">Ω</option><option value="1000">kΩ</option><option value="1000000">MΩ</option></select>').join('');
